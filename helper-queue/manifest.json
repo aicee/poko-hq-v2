@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Poko HQ v2 \u2014 Helper queue",
+  "version": "0.8.1",
+  "description": "Queue tickets, review local drafts and save feedback. Insert into the verified reply editor only on click.",
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Open Helper queue",
+    "default_icon": {
+      "16": "icons/poko-16.png",
+      "19": "icons/poko-19.png",
+      "24": "icons/poko-24.png",
+      "32": "icons/poko-32.png",
+      "38": "icons/poko-38.png",
+      "48": "icons/poko-48.png",
+      "64": "icons/poko-64.png",
+      "128": "icons/poko-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://helper-pocket.vercel.app/*"
+      ],
+      "js": [
+        "ticket.js",
+        "reply.js",
+        "translate.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/poko-16.png",
+    "19": "icons/poko-19.png",
+    "24": "icons/poko-24.png",
+    "32": "icons/poko-32.png",
+    "38": "icons/poko-38.png",
+    "48": "icons/poko-48.png",
+    "64": "icons/poko-64.png",
+    "128": "icons/poko-128.png"
+  }
+}

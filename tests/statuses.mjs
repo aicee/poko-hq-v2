@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+
+// Always set the disposable location before importing the bridge or calling its CLI.
+const temp=mkdtempSync(join(tmpdir(),'poko-statuses-'));
+process.env.POKO_TEST_DIR=temp;
+try {
+  const {execute}=await import('../bridge/store.mjs');
+  const run=(args,input='')=>JSON.parse(execFileSync(process.execPath,
+    [join(import.meta.dirname,'../bridge/poko.mjs'),...args],{input,encoding:'utf8',stdio:['pipe','pipe','pipe']}));
+  const detailsFor=(id,before)=>execute({type:'details',id,before}).ticket;
+  const seed=new DatabaseSync(join(temp,'queue.sqlite'));
+  const insert=seed.prepare('INSERT INTO tickets (id,state,finding,revision) VALUES (?,?,?,?)');
+  insert.run('FICTION-HELD',2,'Missing fictional evidence','old');
+  insert.run('FICTION-DONE',3,'Reviewed','completed');
+  insert.run('FICTION-NEW',0,'','queued');
+  seed.close();
+
+  const {rows}=run(['list']);
+  assert.deepEqual(rows.map(r=>[r.id,r.state]),[['FICTION-HELD',1],['FICTION-DONE',3],['FICTION-NEW',0]]);
+  assert.notEqual(rows[0].revision,'old');
+  assert.equal(rows[1].revision,'completed');
+  assert.equal(detailsFor('FICTION-DONE').issue,null);
+  assert.equal(detailsFor('FICTION-DONE').sentiment,null);
+  assert.equal(detailsFor('FICTION-NOT-QUEUED'),null);
+  assert.deepEqual(run(['list']).rows,rows);
+  assert.equal(run(['show','FICTION-HELD']).result.finding,'Missing fictional evidence');
+  assert.throws(()=>execute({type:'set',id:'FICTION-HELD',revision:'old',state:0}));
+  assert.throws(()=>execute({type:'set',id:'FICTION-HELD',revision:rows[0].revision,state:2}));
+  execute({type:'migrate',legacy:[{id:'FICTION-LEGACY',state:2}]});
+  assert.equal(run(['show','FICTION-LEGACY']).result.state,1);
+  const {id,token}=run(['claim']).ticket;
+  assert.equal(id,'FICTION-NEW');
+  assert.equal(run(['show',id]).result.state,4);
+  assert.throws(()=>execute({type:'finish',id,token,state:2,finding:'Obsolete'},true));
+  assert.equal(run(['hold',id,token],'Missing fictional access').state,1);
+  assert.equal(run(['show',id]).result.finding,'Missing fictional access');
+  assert.equal(run(['claim']).ticket,null);
+  const ticket='FICTION-RATING';
+  // Native messaging serializes SQLite objects before they reach Chrome.
+  const bar=()=>JSON.parse(JSON.stringify(execute({type:'status',id:ticket})));
+  const status=()=>run(['list']).rows.find(r=>r.id===ticket);
+  const set=state=>execute({type:'set',id:ticket,state,revision:status().revision});
+  execute({type:'add',id:ticket});
+  const claim=run(['claim']).ticket;
+  const rated=['ready',ticket,claim.token,'--json'];
+  const report={issue:'Check the order status.',sentiment:'Unclear',finding:'Private fictional evidence',confidence:'Low',reason:'The supplied test events conflict.'};
+  for(const bad of [{issue:undefined},{sentiment:undefined},{confidence:'Maybe'},{reason:' '},{reason:'x'.repeat(601)},{reason:undefined},{id:'other'},{finding:''}]){
+    assert.throws(()=>run(rated,JSON.stringify({...report,...bad})));
+    assert.equal(bar().state,4);
+    assert.equal(bar().rating,null);
+  }
+  const {confidence,reason}=report;
+  run(rated,JSON.stringify(report));
+  assert.deepEqual(bar(),{ok:true,id:ticket,queued:true,state:1,revision:status().revision,review:null,rating:{confidence,reason}});
+  const {updated,...savedReport}=run(['show',ticket]).result;
+  assert(updated>0);
+  assert.equal(updated,detailsFor(ticket).updated);
+  assert.deepEqual(savedReport,{id:ticket,state:1,...report});
+  assert(!('rating' in status())&&!('reason' in status())&&!('confidence' in status()));
+  assert.throws(()=>run(rated,JSON.stringify({...report,confidence:'High'})));
+  assert.equal(bar().rating.confidence,'Low');
+  set(3);
+  assert.equal(bar().rating.reason,reason);
+  set(0);
+  assert.equal(bar().rating,null);
+  const next=run(['claim']).ticket;
+  assert.throws(()=>run(['ready',ticket,next.token],'Earlier format'));
+  assert.equal(bar().state,4);
+  assert.throws(()=>execute({type:'finish',id:ticket,state:1,token:next.token,finding:'Summary missing'},true));
+  run(['release',ticket,next.token]);
+  assert.equal(bar().rating,null);
+  set(0);
+  const again=run(['claim']).ticket;
+  run(['ready',ticket,again.token,'--json'],JSON.stringify(report));
+  execute({type:'clear',revision:run(['list']).rows.map(r=>r.revision)});
+  execute({type:'add',id:ticket});
+  set(1);
+  assert.equal(bar().rating,null);
+  const legacy=bar();
+  execute({type:'requestDraft',id:ticket,revision:legacy.revision});
+  assert.throws(()=>execute({type:'requestDraft',id:ticket,revision:legacy.revision}));
+  const forDraft=run(['claim']).ticket;
+  const publish=['ready',ticket,forDraft.token,'--json'];
+  for (const draft of ['',123,' '.repeat(10),'x'.repeat(20001)]){
+    assert.throws(()=>run(publish,JSON.stringify({...report,draft})));
+    assert.equal(bar().state,4);
+  }
+  const draft='A <b>plain-text</b> draft for this fictional ticket.';
+  for(const bad of [{issue:' '},{issue:'x'.repeat(601)},{sentiment:'x'.repeat(201)},{sentiment:123}]){
+    assert.throws(()=>run(publish,JSON.stringify({...report,draft,...bad})));
+    assert.equal(bar().state,4);
+  }
+  const summary={issue:'Fictional delivery question',sentiment:'Concerned'};
+  run(publish,JSON.stringify({...report,draft,...summary}));
+  const info=detailsFor(ticket);
+  assert.equal(info.issue,summary.issue);
+  assert.equal(info.sentiment,summary.sentiment);
+  const inventory=execute({type:'list'}).rows.find(r=>r.id===ticket);
+  assert.equal(inventory.sentiment,summary.sentiment);
+  assert.deepEqual(Object.keys(inventory).sort(),['expires','id','revision','sentiment','state']);
+  assert(!('sentiment' in status()));
+  assert.equal(run(['show',ticket]).result.issue,summary.issue);
+  assert.equal(run(['show',ticket]).result.sentiment,summary.sentiment);
+  assert(info.updated>0);
+  assert(!('finding' in info||'token' in info||'reviewId' in info));
+  const ready=bar();
+  const request={id:ticket,reviewId:ready.review.reviewId,revision:ready.revision};
+  assert.equal(execute({...request,type:'authorizeInsert'}).draft,draft);
+  assert.throws(()=>execute({...request,type:'requestDraft'}));
+  assert.throws(()=>execute({...request,type:'authorizeInsert',revision:'stale'}));
+  assert.throws(()=>execute({...request,type:'authorizeInsert',id:'FICTION-OTHER'}));
+  const reject={...request,type:'reject',feedback:'Please revise this fictional reply.'};
+  assert.throws(()=>execute({...reject,feedback:'   '}));
+  assert.throws(()=>execute({...reject,reviewId:'stale'}));
+  assert.throws(()=>execute({...reject,revision:'stale'}));
+  assert.equal(execute({type:'feedback'}).entries.length,0);
+  execute(reject);
+  assert.equal(detailsFor(ticket).draft,null);
+  assert.equal(detailsFor(ticket).feedback[0].draft,draft);
+  assert.throws(()=>execute(reject));
+  assert.throws(()=>execute({...request,type:'authorizeInsert'}));
+  assert(!bar().review);
+  const redo=run(['claim']).ticket;
+  assert.equal(redo.revisionRequest.feedback,reject.feedback);
+  assert.equal(redo.revisionRequest.draft,draft);
+  const revision=['ready',ticket,redo.token,'--json'];
+  assert.throws(()=>run(revision,JSON.stringify({...report,draft:'A new version.',sentiment:undefined})));
+  assert.equal(detailsFor(ticket).issue,summary.issue);
+  assert.equal(detailsFor(ticket).sentiment,summary.sentiment);
+  run(revision,JSON.stringify({...report,draft:'A new version.'}));
+  assert.notEqual(bar().review.reviewId,request.reviewId);
+  assert.throws(()=>execute({...reject,revision:bar().revision}));
+  assert.equal(bar().review.draft,'A new version.');
+  const details=detailsFor(ticket);
+  assert.equal(details.draft,'A new version.');
+  assert.equal(details.issue,report.issue);
+  assert.equal(details.sentiment,report.sentiment);
+  assert(details.updated>info.updated);
+  assert.equal(details.feedback[0].draft,draft);
+  assert.equal(details.feedback[0].feedback,reject.feedback);
+  assert.equal(execute({type:'feedback'}).entries[0].reviewId,request.reviewId);
+  execute({type:'clear',revision:run(['list']).rows.map(r=>r.revision)});
+  execute({type:'add',id:ticket});
+  assert.equal(run(['claim']).ticket.revisionRequest,null);
+  assert.equal(execute({type:'feedback'}).entries[0].feedback,reject.feedback);
+  assert.equal(detailsFor(ticket).feedback[0].draft,null);
+  assert.equal(detailsFor(ticket).feedback[0].feedback,reject.feedback);
+  const archive=new DatabaseSync(join(temp,'queue.sqlite'));
+  for(let i=1;i<=7;i++){
+    const key='FICTION-PRIOR-'+i;
+    archive.prepare('INSERT INTO rejections VALUES(?,?,?,?)').run(key,ticket,'Comment '+i,Date.now());
+    archive.prepare('INSERT INTO prior_drafts VALUES(?,?,?)').run(key,ticket,'Draft '+i);
+  }
+  archive.close();
+  const latest=detailsFor(ticket);
+  assert.deepEqual(latest.feedback.map(x=>x.draft),[7,6,5,4,3].map(i=>'Draft '+i));
+  const older=detailsFor(ticket,latest.next);
+  assert.deepEqual(older.feedback.map(x=>x.feedback),['Comment 2','Comment 1',reject.feedback]);
+  assert.equal(older.next,null);
+  console.log('PASS: scoped details, summary bounds, revision history, feedback paging and clear/re-add');
+  console.log('PASS: correct review and ticket, stale inserts and rejections, historical feedback and clear/re-add isolation');
+  console.log('PASS: rating validation, claim guards, scoped data, legacy reports, requeue and clear');
+  console.log('PASS: old database and Chrome statuses, preserved order and findings, stale updates, blocked retired writes, legacy CLI and active claims');
+} finally {
+  rmSync(temp,{recursive:true,force:true});
+}

@@ -1,0 +1,9 @@
+{
+  "ticketId": "FICTION-202",
+  "reviewId": "FICTION-202-REVIEW-1",
+  "suggestedCustomerReply": "Hi! I can help with the size exchange. Which size would you like instead?",
+  "confidenceInReply": "High",
+  "whyConfidentOrNot": "The fictional shopper requested an exchange but left out the new size. This asks for the missing detail without promising availability.",
+  "issue": "The shopper wants a size exchange and has not specified the new size.",
+  "sentiment": "Neutral"
+}

@@ -1,0 +1,9 @@
+{
+  "ticketId": "FICTION-101",
+  "reviewId": "FICTION-REVIEW-1",
+  "suggestedCustomerReply": "Thanks for checking in. This is a fictional draft for the isolated demo.",
+  "confidenceInReply": "Medium",
+  "whyConfidentOrNot": "Fictional fixture only; no investigation or customer data was used.",
+  "issue": "The customer is checking the status of a fictional order.",
+  "sentiment": "Unclear"
+}

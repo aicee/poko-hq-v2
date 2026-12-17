@@ -1,0 +1,32 @@
+import {execute} from './store.mjs';
+import {readFileSync} from 'node:fs';
+const [command,id,token,format,...extra]=process.argv.slice(2);
+// Older agent instructions use "hold" for a blocker. Keep its reason for human review.
+const states={ready:1,hold:1,release:0};
+try{
+  if(!['list','claim','show','ready','hold','release'].includes(command))throw Error('Use list, claim, show ID, ready ID TOKEN, or release ID TOKEN');
+  if(extra.length || (format!==undefined && (format!=='--json'||command!=='ready')))throw Error('Use ready ID TOKEN --json for a rated finding');
+  let request={type:command,id};
+  if(Object.hasOwn(states,command)){
+    const input=command==='release'?'':readFileSync(0,'utf8').trim();
+    request={type:'finish',id,token,state:states[command],finding:input};
+    if(command==='ready'&&format!=='--json')throw Error('Use ready ID TOKEN --json with issue and sentiment.');
+    if(command==='hold'){
+      // Legacy blocked-access requests cannot establish the issue or customer tone.
+      request.issue='Unclear';
+      request.sentiment='Unclear';
+    }
+    if(format==='--json'){
+      let report;
+      try {report=JSON.parse(input);} catch {throw Error('Invalid finding JSON');}
+      const keys=['finding','confidence','reason','issue','sentiment'];
+      const optional=['draft'];
+      for(const key of optional)if(report&&Object.hasOwn(report,key))keys.push(key);
+      if(!report||Object.keys(report).length!==keys.length||keys.some(k=>typeof report[k]!=='string')){
+        throw Error('Use plain text for finding, confidence, reason, draft, issue and sentiment');
+      }
+      for(const key of keys)request[key]=report[key].trim();
+    }
+  }
+  console.log(JSON.stringify(execute(request,true)));
+}catch(e){console.error(e.message);process.exitCode=1;}

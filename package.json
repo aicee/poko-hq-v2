@@ -1,0 +1,26 @@
+{
+  "name": "poko-hq-v2",
+  "version": "0.8.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node bridge/register.mjs",
+    "remove-bridge": "node bridge/register.mjs --remove",
+    "fixture": "node tests/fixture.mjs",
+    "demo": "node tests/prepare-fixture.mjs && node tests/fixture.mjs",
+    "test": "node tests/setup.mjs && node tests/statuses.mjs && node tests/helper.mjs && node tests/e2e.mjs && node tests/office.mjs",
+    "test:helper": "node tests/helper.mjs",
+    "test:demo": "node tests/e2e.mjs"
+  },
+  "description": "A local Helper ticket queue for Chrome on macOS",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aicee/poko-hq-v2.git"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}
