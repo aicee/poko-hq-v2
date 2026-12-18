@@ -48,7 +48,7 @@
     sizeObserver.observe(bar);
   }
   const send=async message=>{const result=await chrome.runtime.sendMessage(message);if(!result?.ok)throw Error(result?.error||'Local storage unavailable.');return result;};
-  function reviewPanel(container,id,active,refresh,rootStatus){
+  function reviewPanel(container,id,active,refresh){
     // Keep drafts and feedback in a closed component. Only static markup goes through HTML.
     const panel=container.attachShadow({mode:'closed'});
     panel.innerHTML=`<style>
@@ -66,8 +66,8 @@
       #level[data-level=High]{color:#465e35;background:#e0ebd0}
       #level[data-level=Medium]{color:#805327;background:#f5e5c7}
       #level[data-level=Low]{color:#884838;background:#f2dad0}
-      #reason,#message,#missing{white-space:pre-wrap;overflow-wrap:anywhere;color:#554e44;user-select:text}
-      #message,#missing{margin-top:8px}
+      #reason,#message{white-space:pre-wrap;overflow-wrap:anywhere;color:#554e44;user-select:text}
+      #message{margin-top:8px}
       textarea{display:block;width:100%;margin:4px 0 9px;resize:vertical;font:inherit;
         line-height:1.5;border:1px solid #c6b8a7;background:#fffdf7;border-radius:3px;color:#37352f;
         box-shadow:inset 1px 1px 0 #eee5d4;padding:7px;user-select:text}
@@ -75,31 +75,35 @@
       ${pokoTranslation.style}
       #draft{height:clamp(82px,16vh,132px)}
       #feedback{height:70px}
-      #actions{display:flex;gap:8px;margin:10px 0 2px}
+      #actions{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}
+      #complete{flex:1 0 auto}
+      article.pending{background:none;padding:0;border:0}
+      .pending #actions{margin:0 2px 2px 0}
+      .pending dl,.pending #insert,.pending #reject{display:none}
       button{flex:1;min-height:31px;border-radius:4px;padding:5px 9px;cursor:pointer;
         font:inherit;font-weight:600;border:1px solid #51633e;box-shadow:2px 2px #d1d7bd;
         background:#60754e;color:#fffdf3}
-      button:hover{background:#51633e}
+      button:enabled:hover{background:#51633e}
       #reject,#cancel{background:#f9f3e7;color:#775243;border-color:#c6ad97}
       #reject:hover,#cancel:hover{background:#efe2d2}
       button:disabled{cursor:default;opacity:.58}
+      #insert:disabled{background:#e6e4d8;border-color:#ccc7b7;color:#676456;box-shadow:none;opacity:1}
       :focus-visible{outline:2px solid #647b51;outline-offset:1px}
       #feedback-box{border-top:1px dashed #d8cfbc;margin-top:10px;padding-top:8px}
       #save{margin-right:6px}
     </style>
     <article>
       <dl><div class="score"><dt>Confidence</dt><dd id="level"></dd></div>
-      <div><dt>Basis for confidence</dt><dd id="reason"></dd></div></dl>
+      <div><dt id="reason-title">Basis for confidence</dt><dd id="reason"></dd></div></dl>
       <div id="copy"><label for="draft">Draft</label><textarea id="draft" readonly spellcheck="false"></textarea></div>
-      <div id="missing">This review has no saved draft.</div>
       <div id="actions">
         <button type="button" id="insert">Insert</button>
         <button type="button" id="reject" aria-controls="feedback-box" aria-expanded="false">Reject</button>
-        <button type="button" id="request">Request draft</button>
+        <button type="button" id="complete" title="Mark this ticket complete in Poko HQ only">Mark as Complete</button>
       </div>
       <div id="feedback-box" hidden>
         <label for="feedback">Feedback for Poko-chan</label>
-        <textarea id="feedback" maxlength="2000" spellcheck="false" placeholder="What should Poko-chan change?"></textarea>
+        <textarea id="feedback" maxlength="2000" spellcheck="false" placeholder="What should change? Poko-chan will check for lessons on the next queue run."></textarea>
         <button type="button" id="save">Save feedback</button><button type="button" id="cancel">Cancel</button>
       </div>
       <div id="message" role="status"></div>
@@ -125,7 +129,8 @@
     }
     function on(name,action){
       el(name).onclick=event=>{
-        if(event.isTrusted&&active()&&current?.state===1&&!working)action();
+        if(!event.isTrusted||!active()||working)return;
+        if(current?.state===1||(name==='complete'&&current?.state===0))action();
       };
     }
     function notify(text){
@@ -136,8 +141,8 @@
       const snapshot=current;
       const {revision,review}=snapshot;
       const editor=type==='authorizeInsert'?pokoReply.replyEditor(id):null;
-      const feedback=el('feedback').value.trim();
-      if(type==='reject'&&!feedback){notify('Add feedback before saving.');el('feedback').focus();return;}
+      const feedback=el('feedback').value;
+      if(type==='reject'&&!feedback.trim()){notify('Add feedback before saving.');el('feedback').focus();return;}
       working=true;
       for(const node of panel.querySelectorAll('button'))node.disabled=true;
       el('feedback').readOnly=true;
@@ -154,7 +159,6 @@
           }catch(error){if(active()&&snapshot===current)notify(error.message);}
         }else{
           await refresh();
-          if(type==='requestDraft'&&active())rootStatus('Queued for a draft. Ask Poko-chan to process the queue.');
         }
       }catch{
         if(active()&&snapshot===current){
@@ -165,6 +169,8 @@
         working=false;
         el('feedback').readOnly=false;
         for(const node of panel.querySelectorAll('button'))node.disabled=false;
+        el('insert').disabled=!current?.review;
+        el('complete').disabled=current?.state===4;
       }
     }
     // Keep typing in the local feedback form separate from page keyboard shortcuts.
@@ -172,19 +178,21 @@
       panel.addEventListener(type,event=>event.stopPropagation());
     }
     el('feedback').oninput=()=>{el('message').textContent='';};
-    on('insert',()=>act('authorizeInsert'));
-    on('request',()=>act('requestDraft'));
+    on('insert',()=>{if(current.review)act('authorizeInsert');});
     on('reject',()=>feedbackMode(true));
+    on('complete',()=>act('completeTicket'));
     on('cancel',()=>{el('feedback').value='';feedbackMode(false);el('reject').focus();});
     on('save',()=>act('reject'));
     return result=>{
-      const next=result?.state===1||result?.rating?result:null;
+      const pending=result?.state===0||result?.state===4;
+      const next=pending||result?.state===1||result?.rating?result:null;
       // Polling and window focus must not erase an open feedback form.
       if(current&&next&&current.revision===next.revision&&current.state===next.state&&
           current.review?.reviewId===next.review?.reviewId&&current.rating?.reason===next.rating?.reason&&
           current.rating?.confidence===next.rating?.confidence)return;
       current=next;
       container.hidden=!next;
+      panel.querySelector('article').classList.toggle('pending',pending);
       feedbackMode(false);
       el('feedback').value='';
       el('draft').value=next?.review?.draft??'';
@@ -192,10 +200,12 @@
       el('copy').hidden=!next?.review;
       el('level').textContent=next?.rating?.confidence??'Not rated';
       el('level').dataset.level=el('level').textContent;
-      el('reason').textContent=next?.rating?.reason??'No confidence assessment was saved with this review.';
-      el('insert').hidden=el('reject').hidden=!next?.review;
-      el('missing').hidden=el('request').hidden=next?.state!==1||!!next?.review;
-      el('actions').hidden=next?.state!==1;
+      const noDraft=next?.state===1&&!next.review;
+      el('reason-title').textContent=noDraft?'What I did and why there’s no draft':'Basis for confidence';
+      el('reason').textContent=next?.rating?.reason??(noDraft?'This earlier review didn’t record why no reply was drafted.':'No confidence assessment was saved with this review.');
+      el('insert').disabled=working||!next?.review;
+      el('actions').hidden=!pending&&next?.state!==1;
+      el('complete').disabled=working||next?.state===4;
       container.scrollTop=0;
     };
   }
@@ -255,7 +265,7 @@
     const body=root.querySelector('.body'),status=root.querySelector('[role=status]');
     const active=()=>version===generation&&pokoTicket(location.href)===id;
     const button=(text,action)=>{const el=document.createElement('button');el.type='button';el.textContent=text;el.onclick=e=>{if(e.isTrusted&&active())action(el);};return el;};
-    const showReview=reviewPanel(root.querySelector('.rating'),id,active,refresh,text=>{status.textContent=text;});
+    const showReview=reviewPanel(root.querySelector('.rating'),id,active,refresh);
     let request=0,adding=false;
     const add=button('Add to queue',async el=>{
       adding=true;
@@ -282,7 +292,7 @@
     }));
     view.className='secondary';
     body.append(add,view);
-    const labels={0:'Queued ✓',1:'Ready for review',3:'Completed',4:'Processing'};
+    const labels={0:'Queued ✓',1:'Ready for review',3:'Completed',4:'Processing',5:'Rejected'};
     async function refresh(){
       if(!active()||adding)return;
       clearTimeout(timer);
@@ -294,8 +304,8 @@
         const {queued,state}=result;
         add.disabled=queued;
         add.textContent=queued?labels[state]:'Add to queue';
-        if(state!==0||!['Saved locally.','Queued for a draft. Ask Poko-chan to process the queue.'].includes(status.textContent))status.textContent='';
-        if(result.revisionRequested)status.textContent='Feedback saved locally. Queued for revision.';
+        if(state!==0||status.textContent!=='Saved locally.')status.textContent='';
+        if(state===5)status.textContent=result.hasFeedback?'Review rejected. Feedback saved locally.':'Review rejected.';
         showReview(result);
         // Only check the local queue while this ticket awaits a result.
         if(queued&&(state===0||state===4)&&!document.hidden)timer=setTimeout(refresh,3000);

@@ -1,11 +1,13 @@
-// One local, read-only view for both ticket lists. Only the selected ticket is requested.
-function createTicketDetails(labels,load){
+// All lists use the selected ticket ID and its current local revision.
+function createTicketDetails(labels,load,refresh){
   const dialog=document.getElementById('ticket-details');
   const field=name=>dialog.querySelector('#detail-'+name);
   const scroll=dialog.querySelector('.detail-scroll');
   const columns=dialog.querySelector('.detail-columns');
   const close=dialog.querySelector('.detail-close');
-  const more=field('more');
+  const more=field('more'),complete=field('complete');
+  const footer=dialog.querySelector('footer');
+  const confirmation=field('confirm'),ask=field('delete'),cancel=field('cancel'),remove=field('remove');
   let selected=null,version=0,revision=null,next=null;
   const dateFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
   function timestamp(node,ms){
@@ -27,15 +29,27 @@ function createTicketDetails(labels,load){
     const box=field('feedback');
     for(const entry of entries){
       const article=document.createElement('article');
-      if(entry.created){
-        const when=document.createElement('time');
-        timestamp(when,entry.created);
-        article.append(when);
-      }
       if(entry.feedback){
+        const actions=document.createElement('div');
+        actions.className='feedback-actions';
+        if(entry.created){
+          const when=document.createElement('time');
+          timestamp(when,entry.created);
+          actions.append(when);
+        }
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent='Delete';
+        button.disabled=field('state').dataset.state==='4';
+        button.onclick=()=>{
+          if(confirm('Permanently delete this comment from Ticket details and Feedback History? Any pending assessment will be canceled.')){
+            update('removeFeedback',entry.reviewId);
+          }
+        };
+        actions.append(button);
         const comment=document.createElement('p');
         comment.textContent=entry.feedback;
-        article.append(comment);
+        article.append(actions,comment);
       }
       if(entry.draft){
         const prior=document.createElement('details');
@@ -50,7 +64,14 @@ function createTicketDetails(labels,load){
     }
   }
   function present(ticket){
+    if(!confirmation.hidden&&ticket.revision!==revision){
+      confirmRemoval(false);
+      close.focus();
+    }
     revision=ticket.revision;
+    ask.hidden=ask.disabled=false;
+    complete.hidden=ticket.state===3||ticket.state===5;
+    complete.disabled=![0,1].includes(ticket.state);
     const state=field('state');
     state.textContent=labels.get(ticket.state);
     state.dataset.state=ticket.state;
@@ -76,6 +97,7 @@ function createTicketDetails(labels,load){
   async function read(older=false){
     const id=selected;
     const request=++version;
+    if(!older)ask.disabled=complete.disabled=true;
     more.disabled=true;
     try{
       const ticket=await load(id,older?next:undefined);
@@ -98,6 +120,8 @@ function createTicketDetails(labels,load){
     }
   }
   function open(id,url){
+    confirmRemoval(false);
+    ask.hidden=complete.hidden=true;
     selected=id;
     revision=null;
     field('id').textContent=id;
@@ -109,6 +133,55 @@ function createTicketDetails(labels,load){
     dialog.showModal();
     scroll.scrollTop=0;
     read();
+  }
+  function confirmRemoval(show){
+    footer.hidden=show;
+    confirmation.hidden=!show;
+    columns.inert=show;
+    cancel.disabled=remove.disabled=false;
+    if(show){
+      scroll.scrollTop=0;
+      cancel.focus({preventScroll:true});
+    }
+  }
+  ask.onclick=()=>confirmRemoval(true);
+  cancel.onclick=()=>{confirmRemoval(false);ask.focus();};
+  dialog.addEventListener('cancel',event=>{
+    if(!confirmation.hidden&&!remove.disabled){
+      event.preventDefault();
+      cancel.click();
+    }
+  });
+  remove.onclick=()=>update('removeTicket');
+  complete.onclick=()=>update('completeTicket');
+  async function update(type,reviewId){
+    if(!dialog.open||remove.disabled||confirmation.hidden===(type==='removeTicket'))return;
+    const id=selected;
+    const request=++version;
+    remove.disabled=cancel.disabled=ask.disabled=complete.disabled=columns.inert=true;
+    try{
+      const result=await chrome.runtime.sendMessage({type,id,revision,reviewId});
+      if(!result?.ok||result.id!==id)throw Error('Update failed');
+      if(request===version&&selected===id&&dialog.open){
+        if(type==='removeTicket')dialog.close();
+        else{
+          confirmRemoval(false);
+          close.focus({preventScroll:true});
+          await read();
+        }
+      }
+      await refresh();
+    }catch{
+      if(request!==version||selected!==id||!dialog.open)return;
+      confirmRemoval(false);
+      columns.inert=true;
+      field('notice').textContent=type==='completeTicket'
+        ?'Could not confirm completion. Refresh the list and reopen the ticket to try again.'
+        :'Could not confirm deletion. Refresh the list and reopen the ticket to try again.';
+      field('notice').hidden=false;
+      scroll.scrollTop=0;
+      close.focus();
+    }
   }
   more.onclick=()=>read(true);
   close.onclick=()=>dialog.close();
@@ -125,6 +198,7 @@ function createTicketDetails(labels,load){
     trigger?.focus({preventScroll:true});
   });
   return {
+    open,
     trigger(id,url){
       const button=document.createElement('button');
       button.type='button';
@@ -141,6 +215,7 @@ function createTicketDetails(labels,load){
     changed(ids,rows){
       if(!dialog.open)return;
       if(!ids.includes(selected)){dialog.close();return;}
+      if(remove.disabled)return;
       if(!rows||rows.find(row=>row.id===selected)?.revision!==revision)read();
     }
   };

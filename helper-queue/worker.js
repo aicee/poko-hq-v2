@@ -9,13 +9,13 @@ async function native(request){
 }
 let initialized=false;
 async function handle(message,sender){
-  const dashboard=sender.url?.split('#')[0]===queueURL;
+  const dashboard=sender.id===chrome.runtime.id&&sender.frameId===0&&sender.url?.split('#')[0]===queueURL;
   const id=pokoTicket(sender.tab?.url);
   const type=message.type;
   if(dashboard){
-    if(!['list','clear','feedback','details','profile'].includes(type))throw Error();
+    if(!['list','clear','removeTicket','completeTicket','removeFeedback','feedback','details','profile','playbook','savePlaybook','decideSuggestion'].includes(type))throw Error();
   }else{
-    if(!id||sender.frameId!==0||message.id!==id||!['add','status','open','authorizeInsert','reject','requestDraft'].includes(type))throw Error();
+    if(!id||sender.frameId!==0||message.id!==id||!['add','status','open','authorizeInsert','reject','completeTicket'].includes(type))throw Error();
     if(type==='open'){await openQueue();return {ok:true};}
   }
   if(!initialized){
@@ -26,13 +26,14 @@ async function handle(message,sender){
     initialized=true;
   }
   const request={type,id};
-  if(['authorizeInsert','reject','requestDraft'].includes(type)){
+  if(type==='completeTicket')request.revision=message.revision;
+  if(['authorizeInsert','reject'].includes(type)){
     request.revision=message.revision;
     request.reviewId=message.reviewId;
     if(type==='reject')request.feedback=message.feedback;
   }
   const result=await native(dashboard?message:request);
-  if(['add','clear','reject','requestDraft'].includes(type))await chrome.storage.local.set({changed:crypto.randomUUID()}).catch(()=>{});
+  if(['add','clear','removeTicket','completeTicket','removeFeedback','reject'].includes(type))await chrome.storage.local.set({changed:crypto.randomUUID()}).catch(()=>{});
   return result;
 }
 // Serialize changes from simultaneous tabs and the queue page.

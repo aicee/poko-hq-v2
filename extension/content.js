@@ -104,9 +104,9 @@
     const body=root.querySelector('.body'),status=root.querySelector('[role=status]');
     const active=()=>version===generation&&pokoTicket(location.href)===id;
     const button=(text,action)=>{const el=document.createElement('button');el.type='button';el.textContent=text;el.onclick=e=>{if(e.isTrusted&&active())action(el);};return el;};
-    function showQueue(queued=false) {
+    function showQueue(queued=false,completed=false) {
       body.replaceChildren();
-      const add=button(queued?'Queued ✓':'Add to queue',async el=>{
+      const add=button(completed?'Completed':queued?'Queued ✓':'Add to queue',async el=>{
         el.disabled=true;el.textContent='Adding…';
         try{await send({type:'add',id});if(active()){el.textContent='Queued ✓';status.textContent='Saved locally.';}}
         catch{if(active()){el.disabled=false;el.textContent='Retry add';status.textContent='Could not save. Try again.';}}
@@ -162,7 +162,7 @@
       actions.append(insert,reject);body.append(dl,translate.row,draft,actions,panel);
     }
     showQueue();document.documentElement.append(host);movable(root,host);
-    try{const result=await send({type:'status',id});if(!active())return;if(result.review)showReview(result.review,result.rejected);else if(!body.querySelector('button')?.disabled)showQueue(result.queued);}
+    try{const result=await send({type:'status',id});if(!active())return;if(result.review)showReview(result.review,result.rejected);else if(!body.querySelector('button')?.disabled)showQueue(result.queued,result.completed);}
     catch{if(active())status.textContent='Local queue unavailable. Try again.';}
   }
   setInterval(()=>sync(),250);addEventListener('popstate',()=>sync());addEventListener('pageshow',()=>sync());

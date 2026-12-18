@@ -1,11 +1,12 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poko HQ · Queue</title><link rel="icon" type="image/png" sizes="16x16" href="icons/poko-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/poko-32.png"><link rel="stylesheet" href="queue.css"><link rel="stylesheet" href="details.css">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poko HQ · Queue</title><link rel="icon" type="image/png" sizes="16x16" href="icons/poko-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/poko-32.png"><link rel="stylesheet" href="queue.css"><link rel="stylesheet" href="details.css"><link rel="stylesheet" href="settings.css">
 <body><div class="app-shell"><aside class="sidebar">
 <a class="brand" href="#overview"><span class="brand-icon">▣</span><span>poko<span class="brand-hq">HQ</span><small>PERSONAL DESKTOP</small></span></a>
 <div class="workspace"><span class="workspace-icon">P</span><div>My workspace<small>Local files</small></div><span class="local-dot"></span></div>
 <div class="nav-label">WORKSPACE</div><nav>
 <a class="nav-item" href="#overview"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg> Overview</a>
 <a class="nav-item" href="#tickets"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-todo" aria-hidden="true"><rect x="3" y="5" width="6" height="6" rx="1"></rect><path d="m3 17 2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 12h8"></path><path d="M13 18h8"></path></svg> Tickets<span class="nav-count" data-count="all">0</span></a>
-<a class="nav-item" href="#feedback"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> Feedback History</a></nav>
+<a class="nav-item" href="#feedback"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> Feedback History</a>
+<a class="nav-item" href="#settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m10 2-.7 2.7-2 .9L4.8 4.4 2.5 8.3l2 2v3.4l-2 2 2.3 3.9 2.5-1.2 2 .9L10 22h4l.7-2.7 2-.9 2.5 1.2 2.3-3.9-2-2v-3.4l2-2-2.3-3.9-2.5 1.2-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.2"/></svg> Settings</a></nav>
 <div class="sidebar-bottom"><div class="local-card"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><span>Saved on your device<small>No cloud connection</small></span></div>
 <div class="profile"><span class="avatar">Y</span><div>You<small>Human in the loop</small></div><span class="profile-flower">✿</span></div></div></aside>
 <div class="main-shell"><header class="topbar"><div><span class="desktop-indicator"></span>poko_desktop <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><strong id="crumb"></strong></div><span class="local-pill"><span></span> LOCAL ONLY</span></header>
@@ -34,10 +35,88 @@
   </svg>
 </div></div></section></div>
 <section id="inbox"><div class="section-heading"><h2><span id="heading">Inbox</span><span class="count-badge" data-count="all">0</span></h2><span class="muted small"><span class="tiny-dot"></span> Saved on this device</span><button class="button button-primary" type="button" id="see-all">See all tickets <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M2 8h12M9 3l5 5-5 5"/></svg></button></div>
-<div class="table-card"><div class="table-toolbar" hidden><div class="tabs"><button data-filter="all">All tickets</button><button data-filter="0">Queued</button><button data-filter="4">Processing</button><button data-filter="1">Ready for review</button><button data-filter="3">Completed</button></div><label class="search"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="search" placeholder="Search tickets…" aria-label="Search tickets"></label></div>
+<div class="table-card"><div class="table-toolbar" hidden><div class="tabs"><button data-filter="all">All tickets</button><button data-filter="0">Queued</button><button data-filter="4">Processing</button><button data-filter="1">Ready for review</button><button data-filter="3">Completed</button><button data-filter="5">Rejected</button></div><label class="search"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="search" placeholder="Search tickets…" aria-label="Search tickets"></label></div>
 <div class="row head"><span>TICKET ID</span><span class="sentiment-heading">SENTIMENT</span><span>STATUS</span><span></span></div><ol id="queue"></ol><p id="status" role="status"></p>
 <div class="table-footer"><span id="summary"></span><button id="refresh">Refresh</button><button id="clear" disabled>Clear queue</button></div></div></section>
-<section id="history" hidden><div class="section-heading"><h2>Feedback History</h2></div><div class="table-card"></div></section>
+<section id="history" hidden>
+  <div class="section-heading"><h2>Feedback History</h2></div>
+  <div class="table-card">
+    <div class="row head"><span>FEEDBACK</span><span>OUTCOME</span><span>DATE CREATED</span><span>TICKET ID</span><span></span></div>
+    <ol id="feedback-list"></ol>
+    <p role="status" hidden></p>
+  </div>
+</section>
+<section id="settings" hidden aria-labelledby="settings-title">
+  <div class="section-heading">
+    <h2 id="settings-title">Settings</h2>
+    <span class="small muted"><span class="tiny-dot"></span> Saved on this device</span>
+  </div>
+  <div class="book-layout">
+    <section class="book-card table-card" aria-label="Drafting playbook">
+      <div class="window-bar">
+        <span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 2h10v12H3zm3 0v12m2-9h3m-3 3h3"/></svg> PLAYBOOK.md</span>
+        <span id="book-count"></span>
+      </div>
+      <div class="book-body">
+        <section class="book-standing" id="book-standing" hidden aria-labelledby="book-standing-title">
+          <div class="book-header">
+            <h3 id="book-standing-title"></h3>
+            <span class="status-badge">Most of the time</span>
+          </div>
+          <ol id="book-steps"></ol>
+        </section>
+        <div class="book-header">
+          <h3 id="rules-title">Playbook rules</h3>
+          <button type="button" id="book-edit" class="button button-outline button-sm" disabled>Edit rules</button>
+        </div>
+        <div id="book-preview">
+          <div id="book-empty" hidden>
+            <svg width="104" height="74" viewBox="0 0 52 37" shape-rendering="crispEdges" aria-hidden="true">
+              <path fill="#e5dcc4" d="M5 30h42v2H5zM12 32h28v1H12z"/>
+              <path fill="#94a57b" d="M9 4h1v2h2v1h-2v2H9V7H7V6h2zM44 8h2v2h-2zM3 16h2v2H3zM47 19h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/>
+              <path fill="#667859" d="M6 13h14v1h12v-1h14v17H30v1h-8v-1H6z"/>
+              <path fill="#a2b188" d="M7 14h38v15H29v1h-6v-1H7z"/>
+              <path fill="#b8a181" d="M9 10h12v1h3v1h4v-1h3v-1h12v17H30v1h-8v-1H9z"/>
+              <path fill="#fff6d9" d="M10 11h11v1h3v1h1v13h-3v-1H10zm17 2h1v-1h3v-1h11v14H30v1h-3z"/>
+              <path fill="#e6d4ab" d="M12 15h8v1h-8zm0 3h10v1H12zm0 3h6v1h-6zm18-6h10v1H30zm0 3h9v1h-9zm0 3h6v1h-6z"/>
+              <path fill="#bb8057" d="M34 10h4v9h-1v-1h-2v1h-1z"/>
+              <path fill="#788c5c" d="M25 6h2v5h-2zM20 3h4v1h2v4h-3V7h-2V6h-1zm7 1h1V3h2V2h3v3h-1v1h-2v1h-3z"/>
+            </svg>
+            <h4>No saved rules yet</h4>
+            <p>Add approved preferences for future drafts.</p>
+          </div>
+          <ol id="book-rules"></ol>
+          <section id="book-suggestions" aria-labelledby="suggestions-title" hidden>
+            <h4 id="suggestions-title">Suggested from feedback</h4>
+            <p>These suggestions need your approval before Poko-chan uses them.</p>
+            <p id="book-awaiting" role="status" hidden></p>
+            <div id="book-proposals"></div>
+            <p id="book-more" hidden></p>
+          </section>
+          <p id="book-unavailable" hidden></p>
+        </div>
+        <form id="book-form" hidden>
+          <label for="book-editor">Separate rules with --- on its own line</label>
+          <textarea id="book-editor" rows="7" maxlength="12000" spellcheck="false" autocomplete="off" aria-describedby="book-help"></textarea>
+          <p id="book-help">Use blank lines for paragraphs within a rule. Start a section with ### followed by a space and its title. Leave out ticket text, personal details and secrets.</p>
+          <div class="book-actions">
+            <button type="submit" id="book-save" class="button button-primary">Approve &amp; save</button>
+            <button type="button" id="book-cancel" class="button button-outline">Cancel</button>
+          </div>
+        </form>
+        <p id="book-message" role="status"></p>
+      </div>
+      <div class="book-path" id="book-path">PLAYBOOK.md beside AGENTS.md</div>
+    </section>
+    <section class="book-options table-card" aria-labelledby="use-title">
+      <div class="book-header"><h3 id="use-title">How Poko-chan learns</h3><span id="book-state" class="status-badge" role="status">Loading…</span></div>
+      <p id="book-next">Every review uses the latest Playbook.</p>
+      <p class="book-note"><strong>Before each queue run</strong><br>Poko-chan reviews pending feedback together and adds or refines reusable guidance. Rejected tickets stay rejected.</p>
+      <p class="book-note"><strong>When you decide</strong><br>Ambiguous lessons, conflicts and previously removed rules wait for approval. Other tickets can proceed.</p>
+      <p class="book-note">Open <a href="#feedback">Feedback History</a> and select Learned to see the lesson saved for a comment.</p>
+    </section>
+  </div>
+</section>
 </main></div></div>
 <dialog id="ticket-details" aria-labelledby="details-title detail-id">
   <div class="detail-window">
@@ -82,10 +161,27 @@
     </div>
     <footer class="detail-footer">
       <div>Last updated <time id="detail-updated"></time></div>
-      <a class="button button-primary" id="detail-open" target="_blank" rel="noopener noreferrer">Open in Helper
+      <div class="detail-buttons">
+        <button class="button" id="detail-delete" type="button" hidden>
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M7 7v4m2-4v4"/></svg>
+          Delete ticket
+        </button>
+        <button class="button button-primary" id="detail-complete" type="button" hidden>Mark as Complete</button>
+        <a class="button button-outline" id="detail-open" target="_blank" rel="noopener noreferrer">Open in Helper
         <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3H2v11h11v-4M9 2h5v5M14 2 7 9"/></svg>
       </a>
+      </div>
     </footer>
+    <div id="detail-confirm" class="detail-footer" role="group" aria-labelledby="detail-question" hidden>
+      <div>
+        <strong id="detail-question">Delete this ticket from Poko HQ?</strong>
+        <p id="detail-consequence">Local drafts, review details and any active claim will be removed. Saved feedback stays. Helper won’t change.</p>
+      </div>
+      <div class="detail-buttons">
+        <button type="button" class="button button-outline" id="detail-cancel" aria-describedby="detail-question detail-consequence">Cancel</button>
+        <button type="button" class="button" id="detail-remove">Delete from HQ</button>
+      </div>
+    </div>
   </div>
 </dialog>
-<script src="details.js"></script><script type="module" src="office.js"></script><script src="queue.js"></script></body></html>
+<script src="details.js"></script><script type="module" src="office.js"></script><script src="settings.js"></script><script src="queue.js"></script></body></html>

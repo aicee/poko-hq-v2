@@ -38,7 +38,7 @@ try {
     assert.equal(await panel.locator('.night').isVisible(),period==='evening' && bounds.width>0 && page.viewportSize().width>700);
     assert.equal(await page.locator('.desk-label').count(),0);
     assert.equal(await page.locator('#heading').textContent(),'Inbox');
-    assert.deepEqual(await page.locator('.head span').allTextContents(),['TICKET ID','SENTIMENT','STATUS','']);
+    assert.deepEqual(await page.locator('#inbox .head span').allTextContents(),['TICKET ID','SENTIMENT','STATUS','']);
   };
   await checkGreeting('morning');
   const canvas=page.locator('canvas.office');

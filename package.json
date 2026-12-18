@@ -8,7 +8,7 @@
     "remove-bridge": "node bridge/register.mjs --remove",
     "fixture": "node tests/fixture.mjs",
     "demo": "node tests/prepare-fixture.mjs && node tests/fixture.mjs",
-    "test": "node tests/setup.mjs && node tests/statuses.mjs && node tests/helper.mjs && node tests/e2e.mjs && node tests/office.mjs",
+    "test": "node tests/setup.mjs && node tests/statuses.mjs && node tests/playbook.mjs && node tests/learning.mjs && node tests/triggers.mjs && node tests/helper.mjs && node tests/e2e.mjs && node tests/office.mjs",
     "test:helper": "node tests/helper.mjs",
     "test:demo": "node tests/e2e.mjs"
   },

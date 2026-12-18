@@ -672,6 +672,7 @@ tbody tr:last-child td {
 }
 .status-badge[data-state="1"] { background: #e1eacf; color: #4c6337; }
 .status-badge[data-state="3"] { background: #dce9de; color: #48634f; }
+.status-badge[data-state="5"] { background:#f6dfd5; color:#863e30; }
 .status-badge[data-state="4"] { background: #dfe8e4; color: #465f5a; }
 .review-link {
   border: 0;
@@ -733,9 +734,19 @@ li.row:hover{background:#f0f3e3}.row strong{overflow-wrap:anywhere;font:600 12px
   color: #fff;
 }
 .open-ticket:active { box-shadow: none; transform: translate(1px,1px); }
+#feedback-list .open-ticket:disabled {background:none; color:var(--muted); border:0; box-shadow:none; opacity:1;}
 #status,#history p,.handoff{padding:18px;color:#686451}
 .handoff{margin-top:24px;border:1px solid #c6b8a7;border-radius:5px}.handoff input{max-width:100%}
-#history p{white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #dedbc7}
+#feedback-list {list-style:none; margin:0; padding:0;}
+#history .row {grid-template-columns:minmax(0,1.6fr) 128px minmax(95px,145px) minmax(0,1fr) 110px;}
+.outcome {font-size:12px;line-height:1.5;color:#615842}
+.outcome[data-outcome="Learned"] {background:#e1eacf;color:#41592e;text-decoration:underline;text-underline-offset:3px}
+.outcome[data-outcome="Needs approval"] {background:#f9e6c7;color:#76461b}
+.lesson {grid-column:1/-1;overflow-wrap:anywhere;background:#edf1e3;border-left:3px solid #81916a;padding:12px;line-height:1.6;font-size:13px}
+#history time {font-size:12px; color:var(--muted); line-height:1.5;}
+.feedback-text {overflow:hidden; white-space:nowrap; text-overflow:ellipsis; line-height:1.5; min-height:28px;}
+.feedback-text:is(:hover,:focus-visible) {text-decoration:underline dotted; text-underline-offset:3px;}
+.feedback-text[aria-expanded=true] {white-space:pre-wrap; overflow-wrap:anywhere;}
 dialog{max-width:min(410px,90vw);margin:auto;background:var(--cream);color:var(--ink);border:1px solid #9fa88b;border-radius:7px;padding:24px}dialog p{margin:15px 0}dialog::backdrop{background:#302b2355}
 @media(min-width:1450px){main{padding:28px 40px}}
 @media(max-width:950px){.app-shell{display:block}.sidebar{position:static;width:100%;height:auto;display:flex;flex-direction:row;align-items:center;gap:12px;padding:10px;flex-wrap:wrap}.sidebar .brand{margin:0}.sidebar-bottom,.workspace,.nav-label{display:none}.sidebar nav{display:flex;flex-wrap:wrap}.nav-item{width:auto;margin:0;padding:8px}.main-shell{margin:0}main{padding:16px}}
@@ -751,6 +762,14 @@ dialog{max-width:min(410px,90vw);margin:auto;background:var(--cream);color:var(-
   #see-all {margin:0;}
   #overview {margin-bottom:20px}
   .sentiment-heading {display:none}
+  #history .row {grid-template-columns:90px minmax(0,1fr) 90px;}
+  #history .head {display:none;}
+  #history .outcome {grid-column:1/-1;}
+  #history time::before, #history strong::before {display:block; color:var(--muted); font:10px/1.6 system-ui;}
+  #history time::before {content:"DATE CREATED";}
+  #history strong::before {content:"TICKET ID";}
+  .feedback-text {grid-column:1 / -1; font-size:12px;}
+  .feedback-text::before {content:"Feedback"; color:var(--muted); font-weight:600; margin-right:8px;}
   .row .sentiment {grid-column:1 / -1;grid-row:2;font-size:11px;margin-top:4px}
   .row .sentiment::before {content:"Sentiment";color:var(--muted);font-weight:600;margin-right:8px}
   #queue .ticket-details-trigger {margin-bottom:0;padding-bottom:0}

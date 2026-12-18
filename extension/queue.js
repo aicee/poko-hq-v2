@@ -58,20 +58,46 @@ function ticketStatus(id){
 }
 const ticketDetails=createTicketDetails(labels,async id=>{
   const updatedKey='updated:'+id;
-  const data=await chrome.storage.local.get(['ticketIds','reviews','rejections',updatedKey]);
+  const data=await chrome.storage.local.get(['ticketIds','reviews','rejections',updatedKey,'state:'+id]);
   if(!data.ticketIds?.includes(id))return null;
   const reviews=(data.reviews||[]).filter(item=>item.ticketId===id);
   const rejected=(data.rejections||[]).filter(item=>item.ticketId===id);
   const last=reviews.at(-1);
   const current=last&&!rejected.some(entry=>entry.reviewId===last.reviewId)?last:null;
   const feedback=reviews.filter(item=>item!==current).reverse().map(item=>({
-    draft:item.suggestedCustomerReply,feedback:rejected.find(entry=>entry.reviewId===item.reviewId)?.feedback
-  }));
-  return {id,state:stateOf(id),issue:last?.issue,sentiment:last?.sentiment,
+    reviewId:item.reviewId,draft:item.suggestedCustomerReply,feedback:rejected.find(entry=>entry.reviewId===item.reviewId)?.feedback
+  })).filter(entry=>entry.feedback!=='');
+  return {id,revision:data[updatedKey]??null,state:data['state:'+id]===3?3:stateOf(id),issue:last?.issue,sentiment:last?.sentiment,
     draft:current?.suggestedCustomerReply,confidence:current?.confidenceInReply,
     reason:current?.whyConfidentOrNot,updated:data[updatedKey],feedback};
-});
+},refresh);
+const helperURL=id=>origin+'/all?id='+encodeURIComponent(id);
+const feedbackDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+function feedbackRow(id,feedback,created){
+  const item=document.createElement('li');
+  item.className='row';
+  const comment=make('button',feedback);
+  comment.className='feedback-text';
+  comment.setAttribute('aria-expanded','false');
+  comment.onclick=()=>comment.setAttribute('aria-expanded',comment.getAttribute('aria-expanded')!=='true');
+  const date=make('time',created?feedbackDate.format(created):'Not recorded');
+  if(created)date.dateTime=new Date(created).toISOString();
+  const open=make('button','Open Ticket');
+  open.className='button open-ticket';
+  open.dataset.id=id;
+  open.setAttribute('aria-haspopup','dialog');
+  open.onclick=()=>ticketDetails.open(id,helperURL(id));
+  item.append(comment,date,make('strong',id),open);
+  return item;
+}
+function syncHistoryButtons(){
+  for(const button of document.querySelectorAll('#feedback-list .open-ticket')){
+    button.disabled=!ids.includes(button.dataset.id);
+    button.textContent=button.disabled?'Not in HQ':'Open Ticket';
+  }
+}
 function render(){
+  syncHistoryButtons();
   document.querySelectorAll('[data-count="all"]').forEach(el=>{ el.textContent=ids.length; });
   document.querySelectorAll('.tabs button').forEach(el=>{
     const selected=el.dataset.filter===filter;
@@ -85,7 +111,7 @@ function render(){
     item.className='row';
     const link=make('a','Open →');
     link.className='button open-ticket';
-    link.href=origin+'/all?id='+encodeURIComponent(id);
+    link.href=helperURL(id);
     link.target='_blank';link.rel='noreferrer';link.setAttribute('aria-label','Open ticket '+id);
     item.append(ticketDetails.trigger(id,link.href),ticketSentiment(id),ticketStatus(id),link);
     return item;
@@ -105,15 +131,16 @@ async function refresh(){
     const derived=new Set();
     const {reviews=[],rejections=[]}=await chrome.storage.local.get(['reviews','rejections']);
     if(request!==serial)return;
-    const box=$('#history .table-card');
-    box.replaceChildren(...rejections.map(r=>make('p',r.ticketId+' · '+r.reviewId+'\n'+r.feedback)));
-    if(!rejections.length)box.append(make('p','No saved feedback yet.'));
+    const comments=rejections.filter(r=>r.feedback).reverse();
+    $('#feedback-list').replaceChildren(...comments.map(r=>feedbackRow(r.ticketId,r.feedback,r.created)));
+    $('#history p').textContent='No saved feedback yet.';
+    $('#history p').hidden=comments.length>0;
     sentiments.clear();
     for(const review of reviews){
       sentiments.set(review.ticketId,review.sentiment);
       const key='state:'+review.ticketId;
       if(!Object.hasOwn(saved,key)||derived.has(key)){
-        saved[key]=rejections.some(r=>r.reviewId===review.reviewId)?0:1;
+        saved[key]=rejections.some(r=>r.reviewId===review.reviewId)?5:1;
         derived.add(key);
       }
     }
