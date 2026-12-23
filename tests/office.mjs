@@ -53,6 +53,7 @@ try {
     await page.clock.setFixedTime(new Date('2026-12-'+time+':00+08:00'));
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await checkGreeting(period);
+    assert.equal((await snapshot())!==a,period==='evening','Paused office follows local time');
     assert.match(await page.locator('.page-heading time').innerText(),new RegExp('December '+time.slice(0,2)));
   }
   await page.emulateMedia({reducedMotion:'no-preference'});

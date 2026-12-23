@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poko HQ · Queue</title><link rel="icon" type="image/png" sizes="16x16" href="icons/poko-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/poko-32.png"><link rel="stylesheet" href="queue.css"><link rel="stylesheet" href="details.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="daybook.css">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poko HQ · Queue</title><link rel="icon" type="image/png" sizes="16x16" href="icons/poko-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/poko-32.png"><link rel="stylesheet" href="queue.css"><link rel="stylesheet" href="details.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="daybook.css"><link rel="stylesheet" href="night.css">
 <body class="theme-pending"><div class="app-shell"><aside class="sidebar">
 <a class="brand" href="#overview"><span class="brand-icon">▣</span><span>poko<span class="brand-hq">HQ</span><small>PERSONAL DESKTOP</small></span></a>
 <div class="workspace"><span class="workspace-icon">P</span><div>My workspace<small>Local files</small></div><span class="local-dot"></span></div>
@@ -64,10 +64,10 @@
     <legend>Appearance</legend>
     <div class="theme-options">
       <label><input type="radio" name="theme" value="desktop" checked>Desktop
-        <span aria-hidden="true"><canvas width="320" height="112"></canvas></span>
+        <span class="theme-preview preview-desktop" aria-hidden="true"></span>
       </label>
       <label><input type="radio" name="theme" value="daybook">Daybook
-        <span aria-hidden="true"><canvas width="320" height="112"></canvas></span>
+        <span class="theme-preview preview-daybook" aria-hidden="true"></span>
       </label>
     </div>
     <p role="status" id="theme-message"></p>
@@ -117,8 +117,6 @@
       <div class="book-header"><h3 id="use-title">How guidance works</h3><span id="book-state" class="status-badge" role="status">Loading…</span></div>
       <p id="book-next">Every review uses the latest Playbook.</p>
       <p class="book-note"><strong>Manual updates</strong><br>Edit PLAYBOOK.md or ask Codex to update it. Queue runs use approved guidance and never turn feedback into rules automatically.</p>
-      <p class="book-note"><strong>Ticket procedures</strong><br>Poko uses a matching support runbook when available. Rejected reviews stay rejected.</p>
-      <p class="book-note">Open <a href="#feedback">Feedback History</a> and select Learned to see the lesson saved for a comment.</p>
     </section>
   </div>
 </section>

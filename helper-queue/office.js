@@ -3,9 +3,23 @@ import {createOffice,duration} from './office-art.js';
 const canvas=document.querySelector('canvas.office');
 const toggle=document.querySelector('#office-motion');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const draw=createOffice(canvas);
+const greeting=document.querySelector('.greeting');
+const dayLabel=canvas.getAttribute('aria-label');
+let draw,night;
 let visible=false,paused=reduce.matches,elapsed=0,start=0,timer=null;
 
+function updateScene(){
+  const evening=greeting.dataset.period==='evening';
+  if(night===evening)return;
+  night=evening;
+  draw=createOffice(canvas,night);
+  canvas.setAttribute('aria-label',night
+    ? 'Poko-chan feeds and pets the dog in a lamplit office. They watch shooting stars, then Poko-chan reads while the dog sleeps.'
+    : dayLabel);
+  elapsed=0;
+  start=performance.now();
+  draw(0);
+}
 function tick(){
   draw(elapsed+performance.now()-start);
 }
@@ -31,5 +45,7 @@ reduce.addEventListener('change',()=>{
 });
 document.addEventListener('visibilitychange',sync);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(canvas);
-draw(0);
+const changes=new MutationObserver(updateScene);
+changes.observe(greeting,{attributeFilter:['data-period']});
+updateScene();
 sync();
