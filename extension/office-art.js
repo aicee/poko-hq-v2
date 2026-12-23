@@ -1,8 +1,8 @@
-// Poko HQ • The afternoon round. Coordinates are whole pixels on a 320 × 112 grid.
+// Poko HQ • Office routines. Coordinates are whole pixels on a 320 × 112 grid.
 // The room is cached once. Only sprites and the props in front of them are redrawn.
 export const duration = 52000;
 
-export function createOffice(canvas) {
+export function createOffice(canvas,night=false) {
   const width = canvas.width = 320, height = canvas.height = 112;
   const room = document.createElement('canvas');
   room.width = width;
@@ -111,11 +111,12 @@ export function createOffice(canvas) {
     carpet(139,96,42,15,'#d2a27c',rust,'#f6eace');
     rect(137,109,46,3,trim);rect(137,109,46,1,edge);
     // A window-shaped patch of afternoon light on the floor.
-    ctx.save();ctx.globalAlpha=.36;
+    ctx.save();ctx.globalAlpha=night ? .09 : .36;
     for(let j=0;j<24;j++){
       if(j===10||j===11)continue;
       const x=46+Math.floor(j/3);
-      rect(x,34+j,16,1,honey);rect(x+19,34+j,16,1,honey);
+      const beam=night?'#abcfff':honey;
+      rect(x,34+j,16,1,beam);rect(x+19,34+j,16,1,beam);
     }
     ctx.restore();
   }
@@ -123,9 +124,11 @@ export function createOffice(canvas) {
     rect(x-3,5,52,2,edge);
     rect(x,6,46,22,oak);
     rect(x+1,7,44,20,paper);
-    rect(x+3,8,40,18,sky);
-    box(x+30,10,7,7,'#f3deb0',2);
-    rect(x+8,12,8,1,'#f6e8c7');rect(x+10,11,4,1,'#f6e8c7');
+    rect(x+3,8,40,18,night?'#283655':sky);
+    if(!night){
+      box(x+30,10,7,7,'#f3deb0',2);
+      rect(x+8,12,8,1,'#f6e8c7');rect(x+10,11,4,1,'#f6e8c7');
+    }
     for(let i=0;i<40;i+=2){
       const h=[5,7,8,8,7,7,6,6,5,4,4,5,6,8,8,9,9,8,6,6][i/2];
       rect(x+3+i,26-h,2,h,'#9caf97');
@@ -286,7 +289,7 @@ export function createOffice(canvas) {
     rect(128,56,64,1,edge);rect(132,49,11,4,oak);
     rect(132,47,11,5,'#f6eace');rect(132,45,11,3,terra);
     rect(134,45,1,3,cream);rect(137,46,4,1,light);
-    if(t<1667||(t>=16833&&t<20000)||t>=48667) {
+    if(night ? t<2000||t>=49000 : t<1667||(t>=16833&&t<20000)||t>=48667) {
       // Typing paws just over the desk edge.
       const key=Math.floor(t/250)%2;
       rect(146,47,12,3,'#758774');rect(147,47,10,2,sky);
@@ -363,7 +366,7 @@ export function createOffice(canvas) {
     const profile=dir==='left'||dir==='right',flip=dir==='left';
     const bounce=walking?step%2:0;
     const blink=t%3700<120 && t>200;
-    const happy=(t>=5600&&t<6600)||(t>=34500&&t<35500);
+    const happy=night ? t>=13500&&t<16000 : (t>=5600&&t<6600)||(t>=34500&&t<35500);
     const stride=walking?[0,1,0,-1][step]:0;
     if(y>50)box(x-7,y-2,14,3,x>119&&x<201&&y<76?'#9daa87':'#bca584');
     ctx.save();ctx.translate(x,y);
@@ -440,11 +443,11 @@ export function createOffice(canvas) {
     '...oooooooooooooooo.'
   ];
   function dog(t,{x,y,walking,step,dir}){
-    const asleep=t<1700||(t>=16900&&t<22000)||t>=46000;
+    const asleep=night ? t<6500||t>=27000 : t<1700||(t>=16900&&t<22000)||t>=46000;
     const wag=Math.floor(t/(walking?120:190))%4;
     const stride=walking?[0,1,0,-1][step]:0;
     const shake=walking?step%2:0;
-    const jump=t>5550&&t<6050?[0,2,3,2,0][Math.floor((t-5550)/100)]:0;
+    const jump=!night&&t>5550&&t<6050?[0,2,3,2,0][Math.floor((t-5550)/100)]:0;
     ctx.save();ctx.translate(x,y);
     if(dir==='left')ctx.scale(-1,1);
     if(x>81||y<78)shade(-9,-2,18,3);
@@ -455,7 +458,7 @@ export function createOffice(canvas) {
       rect(-11,-5,4,3,fur);rect(-11,-6,2,2,cream);
       const rise=Math.floor(t%1800/450);
       if(rise<3)sprite(7,-15-rise,['oooo','..o.','.o..','oooo'],{o:'#a38e70'});
-    }else if((t>=11667&&t<12417)||(t>=42250&&t<44167)){
+    }else if(night ? t>=18750&&t<24500 : (t>=11667&&t<12417)||(t>=42250&&t<44167)){
       const xx=wag===2?-1:0;
       rect(-8+xx,-5,5,3,fur);rect(-9+xx,-6,2,3,cream);
       sprite(-9,-15,listening,browns);
@@ -471,9 +474,14 @@ export function createOffice(canvas) {
       const tail=[-9,-11,-12,-11][wag];
       rect(-11,-9,3,2,cocoa);rect(-12,tail,3,-7-tail,fur);
       rect(-13,tail-2,3,3,cream);
-      sprite(-10,-15,pup,browns);
+      if(night&&t>=8000&&t<13000){
+        // Keep the paws planted while the muzzle dips into the bowl.
+        const dip=[0,2,3,3,2,0][Math.floor(t/160)%6];
+        box(-9,-11,13,8,fur,2);box(-8,-11,11,5,tan,2);
+        sprite(-1,-12+dip,['..oooooo...', '.obttttto..','obbbtttto..','obbbtttcto.','obbbtttnto.','obbbottcccn','obbbottccnn','..occcccon.','..orrrroo..'],browns);
+      }else sprite(-10,-15,pup,browns);
       if(!walking&&t%2700<160)rect(5,-11,3,1,umber);
-      if(t>=5200&&t<6650)rect(7,-7,2,2,peach);
+      if(!night&&t>=5200&&t<6650)rect(7,-7,2,2,peach);
     }
     ctx.restore();
   }
@@ -508,6 +516,22 @@ export function createOffice(canvas) {
     [35750,157,90,'left'],[38333,71,90,'left'],[39250,71,90,'left'],
     [39917,71,74,'left'],[41250,71,74,'left'],[42083,87,74,'right'],
     [44167,87,74,'right'],[45167,64,90,'left'],[45667,64,90,'right'],
+    [duration,64,90,'right']
+  ];
+  const evening=[
+    [0,153,50,'down'],[2000,153,50,'down'],[5400,62,50,'left'],
+    [5800,62,59,'down'],[7000,62,59,'left'],[7900,82,59,'right'],
+    [8500,82,72,'down'],[13500,82,72,'left'],[13800,77,72,'left'],
+    [16000,77,72,'left'],[17000,77,48,'up'],[17500,65,48,'left'],
+    [24000,65,48,'up'],[25750,107,48,'right'],[27250,107,86,'down'],
+    [31500,224,86,'right'],[32000,224,78,'up'],[33750,265,78,'right'],
+    [42000,265,78,'down'],[44100,214,78,'left'],[45300,214,50,'up'],
+    [47750,153,50,'left'],[duration,153,50,'down']
+  ];
+  const supper=[
+    [0,64,90,'right'],[7000,64,90,'right'],[8000,62,72,'left'],
+    [13000,62,72,'left'],[16000,62,72,'right'],[17400,92,72,'right'],
+    [18500,92,56,'left'],[24500,92,56,'left'],[26250,64,90,'left'],
     [duration,64,90,'right']
   ];
   function pose(route,t) {
@@ -554,20 +578,73 @@ export function createOffice(canvas) {
     const wing=folded?['..r.r..','..ror..','..sos..','...o...']:['rr...rr','rsrorsr','.ssoss.','.rr.rr.'];
     sprite(x-3,y-2,wing,{r:rust,s:sun,o:cocoa});
   }
+  // Cache the pool of lamplight, then shade the moving sprites with the room.
+  const shadow=night&&ctx.createRadialGradient(160,40,5,160,40,147);
+  if(night){
+    shadow.addColorStop(0,'#ffb75020');
+    shadow.addColorStop(.29,'#b1cfcf52');
+    shadow.addColorStop(.68,'#29484fba');
+    shadow.addColorStop(1,'#17282ed6');
+  }
+  function nightLight(t){
+    ctx.save();
+    ctx.globalCompositeOperation='multiply';
+    rect(0,0,width,height,shadow);
+    ctx.restore();
+    sprite(73,9,['.ooo.','oo...','o....','o....','oo..o','.ooo.'],{o:'#ffedae'});
+    for(const [x,y] of [[48,11],[55,9],[62,14],[69,11],[82,14],[52,15]]){
+      dot(x,y,(t+x*500)%2400<600?paper:'#a1b9df');
+    }
+    for(const start of [18900,21700]){
+      const step=Math.floor((t-start)/85);
+      if(step<0||step>15)continue;
+      for(let j=0;j<4;j++){
+        const x=48+2*(step-j),y=9+Math.floor((step-j)/3);
+        if(x>=48&&(x<64||x>66))rect(x,y,2,1,[paper,honey,blue,tea][j]);
+      }
+    }
+  }
+  function bedtime(t,cat){
+    // Tip the scoop and let each piece fall into the bowl beside the bed.
+    if(t>=5800&&t<7000){
+      rect(54,52,6,2,wood);box(50,50,6,5,terra);rect(50,50,6,1,cream);
+    }
+    for(let i=0;i<6;i++){
+      const k=(t-5920-i*125)/420;
+      if(k<0||t>=13000-i*720)continue;
+      const x=48+(i%4)*2,y=67-Math.floor(i/4)*2;
+      rect(k<1?Math.round(52+(x-52)*k):x,k<1?54+Math.round((y-54)*k*k):y,2,2,i%2?cocoa:gold);
+    }
+    if(t>=13800&&t<16000){
+      const pat=Math.round(Math.sin(t/160));
+      rect(70,62,5,3,leaf);box(66,56+pat,4,9,leaf);
+      box(64,55+pat,6,3,lime);
+    }
+    if(t>=33750&&t<42000){
+      const x=cat.x,y=cat.y-7;
+      box(x-8,y,17,8,rust);rect(x-7,y,15,6,paper);rect(x,y,1,6,trim);
+      for(const dx of [-6,2])for(const dy of [1,3])rect(x+dx,y+dy,5,1,trim);
+      const turn=Math.floor((t-33750)%2600/100);
+      if(turn<6)rect(x+5-turn*2,y-1,2,7,light);
+      for(const dx of [-9,7])box(x+dx,y+2,4,4,lime);
+    }
+    nightLight(t);
+  }
   return function draw(ms){
     const t=Math.round(ms)%duration;
-    const cat=pose(round,t),pup=pose(stroll,t);
+    const cat=pose(night?evening:round,t),pup=pose(night?supper:stroll,t);
     ctx.drawImage(room,0,0);
-    butterfly(t);
+    if(!night)butterfly(t);
     if(cat.y<=60)poko(t,cat);
     desk(t);
     if(cat.y>60)poko(t,cat);
     dog(t,pup);
-    fetchBall(t,cat,pup);
-    const start=t<20000?5350:34333;
+    if(night)bedtime(t,cat);
+    else fetchBall(t,cat,pup);
+    const start=night?14100:t<20000?5350:34333;
     if(t>start && t<start+1200){
       const rise=Math.min(4,Math.floor((t-start)/140));
-      sprite(t<20000?95:162,62-rise,['.rrr.rrr.','rppprpppr','rfppppppr','rpppppppr','.rpppppr.','..rpppr..','...rpr...','....r....'],browns);
+      sprite(night?66:t<20000?95:162,(night?44:62)-rise,['.rrr.rrr.','rppprpppr','rfppppppr','rpppppppr','.rpppppr.','..rpppr..','...rpr...','....r....'],browns);
     }
   };
 }

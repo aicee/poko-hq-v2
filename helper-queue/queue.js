@@ -8,17 +8,24 @@ const loadSound=file=>fetch('sounds/'+file)
   .then(bytes=>buttonAudio.decodeAudioData(bytes))
   .catch(()=>null);
 const keySamples=loadSound('asus-kbd-medium.mp3');
+const logoMelody=loadSound('poko.wav');
+let playingMelody;
 const themeSounds={desktop:loadSound('toggle-off.wav'),daybook:loadSound('toggle-on.wav')};
 document.addEventListener('click',async event=>{
   // Ignore scripted clicks, such as expanding the office while enlarging it.
   if(!event.isTrusted||!event.target.closest('button:enabled,a[href],input[type=radio]:enabled'))return;
   if(buttonAudio.state==='suspended')await buttonAudio.resume();
-  if(event.target.matches('#appearance input[name="theme"]')){
-    const sound=await themeSounds[event.target.value];
+  const logo=event.target.closest('a.brand');
+  if(logo||event.target.matches('#appearance input[name="theme"]')){
+    const sound=await (logo?logoMelody:themeSounds[event.target.value]);
     if(!sound)return;
     const source=buttonAudio.createBufferSource();
     source.buffer=sound;
     source.connect(buttonGain);
+    if(logo){
+      playingMelody?.stop();
+      playingMelody=source;
+    }
     source.start();
     return;
   }

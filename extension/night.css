@@ -1,0 +1,75 @@
+/* The greeting already tracks local time, including wake and time-zone changes. */
+body:has(.greeting[data-period="evening"]) {
+  color-scheme:dark;
+  --cream:#1d1a1e;
+  --paper:#1e1c20;
+  --sage:#363033;
+  --line:#413941;
+  --ink:#cfcfcf;
+  --muted:#aaa4ae;
+  --accent:#b1cfcf;
+  --hover:#2d2b30;
+  --edge:#587878;
+  --brown:#ffbf6b;
+  --shadow:#18161a;
+  accent-color:var(--accent);
+
+  ::selection { background:#074b57; color:white; }
+  :is(.sidebar,.workspace,.office-window,.greeting,.office-scene,.table-card,.table-footer,.office-caption,
+      .topbar,.search,.theme-options label,.detail-columns section,.detail-footer,#ticket-details,.local-card,
+      .avatar,.workspace-icon,.book-path,.theme-preview,.preview-room,.preview-row) {
+    color:var(--ink); background:var(--paper); border-color:var(--line); box-shadow:none;
+  }
+  &.daybook :is(.sidebar,.table-card,.table-footer,.greeting) { background:transparent; }
+  &:not(.daybook) :is(.office-window,.table-card,.workspace) { box-shadow:3px 3px #100f0f,inset 0 0 0 1px #ffffff0b; }
+  :is(.window-bar,.table-toolbar,.detail-titlebar,.book-note,#book-suggestions,#detail-feedback details p,
+      .preview-nav,.preview-title,.preview-columns,.preview-footer) {
+    background:var(--hover); color:var(--ink); border-color:var(--line);
+  }
+  :is(.row,.detail-confidence,.profile,.sidebar-bottom,.detail-footer,#overview .tabs,.office-interior,
+      #detail-feedback article,.preview-tabs,#book-proposals article,dialog) { border-color:var(--line); }
+  :is(.nav-item,.nav-label,.brand small,.workspace small,.profile small,.local-card small,.topbar strong,
+      .caption-note,.page-heading time,.local-card,.office-caption,.sentiment,.table-footer,.table-footer button,
+      .tabs button,.detail-label,.detail-close,.detail-footer time,.search,.row.head,#status,#history p,
+      .handoff,#settings p,#book-rules small,#book-steps,#ticket-details .absent,#book-proposals small,
+      #book-proposals aside,.preview-columns span,.preview-tabs) { color:var(--muted); }
+  :is(.brand,.section-heading h2,.greeting h1,.search input,.feedback-text,.detail-columns h3), #ticket-details #detail-consequence { color:var(--ink); }
+  :is(.brand-hq,.greeting strong,.nav-item.active,.ticket-details-trigger strong,.row strong,#detail-subject,
+      #see-all,#book-rules .book-section,.window-controls button,.detail-columns h3 svg,#detail-feedback summary,
+      #detail-more,#book-empty h4,#book-proposals h4) { color:var(--accent); text-decoration-color:var(--edge); }
+  .brand-icon { color:var(--cream); background:var(--accent); border-color:#d1e6e6; box-shadow:2px 2px var(--edge); }
+  :is(.row.head,.search input,.window-controls,.window-controls button) { background:transparent; box-shadow:none; }
+  :is(.nav-item.active,.nav-count,.count-badge,.tabs button.selected,.lesson,.theme-options label:has(:checked),
+      .local-pill,.button,.open-ticket,#detail-complete,.preview-nav em), #settings .button-primary {
+    background:var(--sage); color:var(--accent); border-color:var(--edge); box-shadow:none;
+  }
+  :is(#fold[aria-expanded],#processing:not(:empty)) { background:var(--paper); color:var(--accent); border-color:var(--edge); }
+  &.daybook :is(#queue .open-ticket,#see-all) { background:transparent; }
+  #overview .tabs .selected { color:var(--accent); box-shadow:inset 0 -2px var(--accent); background:transparent; }
+  .status-badge, #detail-confidence:not(.absent) {
+    color:#ffbf6b; background:#ffbf6b19;
+  }
+  :is(.status-badge[data-state="1"],.outcome[data-outcome="Learned"],#book-state[data-active=true],
+      #detail-confidence[data-level=High]), .preview-row em { color:#c3e88d; background:#c3e88d19; }
+  .status-badge[data-state="4"] { color:#c792ea; background:#c792ea19; }
+  .status-badge[data-state="3"] { color:#89ddff; background:#89ddff19; }
+  :is(.status-badge[data-state="5"],#detail-confidence[data-level=Low],#detail-delete,#detail-confirm,#detail-remove) {
+    color:#f07178; background:#f0717819; border-color:#88484f; box-shadow:none;
+  }
+  .preview-row:is(:last-child,:has(+ .preview-footer)) em { color:#ffbf6b; background:#ffbf6b19; }
+  :is(#clear,#detail-question,.feedback-actions button,#settings #book-message,#settings #book-unavailable) { color:#ff9298; }
+  #settings #book-message.saved { color:#c3e88d; }
+  #feedback-list .open-ticket:disabled { background:none; color:var(--muted); }
+  .search input::placeholder { color:var(--muted); }
+  #ticket-details { box-shadow:0 0 0 1px #ffffff26; }
+  dialog::backdrop { background:#050908ab; }
+  :is(#book-rules li,#book-steps li)::before { background:var(--sage); color:var(--accent); }
+  .theme-options input { accent-color:var(--accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (hover:hover) and (pointer:fine) {
+    :is(li.row,.nav-item,.tabs button,.button,#queue .open-ticket,.window-controls button,.detail-close,
+        .feedback-actions button,#detail-complete,#settings .button-primary):hover:not(:disabled) {
+      background:var(--hover); color:var(--ink);
+    }
+  }
+}

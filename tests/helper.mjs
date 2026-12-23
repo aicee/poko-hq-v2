@@ -162,7 +162,7 @@ try {
   await page.getByRole('button',{name:'Assigned 202',exact:true}).click();
   await page.getByRole('button',{name:'Add to queue',exact:true}).click();
   await page.getByRole('button',{name:'Queued ✓',exact:true}).waitFor();
-  await queue.getByText('Billing question',{exact:true}).waitFor();passed.push('SPA switching targets new ticket and queue updates');
+  await queue.locator('#queue').getByText('Billing question',{exact:true}).waitFor();passed.push('SPA switching targets new ticket and queue updates');
   await page.getByRole('button',{name:'Ticket 101',exact:true}).click();
   await page.waitForTimeout(400);
   assert.equal(await page.getByRole('button',{name:'Queued ✓',exact:true}).isDisabled(),true);

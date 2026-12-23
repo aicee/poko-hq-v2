@@ -130,36 +130,52 @@
 .theme-options label:has(:checked) { border-color:#60754e; box-shadow:inset 0 0 0 1px #60754e; background:#eff3e5; }
 .theme-options input { margin:0; accent-color:#526943; box-shadow:none; }
 .theme-options label:has(:focus-visible) { outline:2px solid #526943; outline-offset:3px; }
-.theme-options span {
+.theme-preview {
   grid-column:1/-1;
-  display:grid;
+  container-type:inline-size;
   position:relative;
-  place-items:center;
+  width:100%;
+  aspect-ratio:1.2;
   overflow:hidden;
-  padding:16px 0 20px;
-  height:clamp(88px,11vw,134px);
   border:1px solid #d3cebd;
-  border-radius:5px;
+  border-radius:6px;
   background:#faf7ef;
+  color:#35352f;
+  pointer-events:none;
+  user-select:none;
 }
-.theme-options canvas { width:68%; max-width:222px; image-rendering:pixelated; border-top:6px solid #dce5cd; }
-.theme-options label:first-child span {
-  background:linear-gradient(to right,#e7ded2 20%,#f6f1e8 20%);
-  padding-left:20%;
+.theme-preview span { display:flex; align-items:center; font:500 1.65cqw/1.4 system-ui; }
+.theme-preview .preview-nav {
+  gap:2cqw; padding:1.8cqw 3cqw; color:#53634b; border-bottom:1px solid #d6d1bf;
 }
-.theme-options label:first-child canvas { width:54%; margin-right:34%; box-shadow:40px 0 #fffdf6; }
-.theme-options span::before,.theme-options span::after { content:""; position:absolute; }
-.theme-options label:first-child span::before {
-  inset:12% 83% 0 3%;
-  background:repeating-linear-gradient(#a29b86 0 3px,transparent 3px 11px) top/100% 42px no-repeat;
+.preview-nav b { margin-right:auto; font-size:2.3cqw; }
+.preview-nav em,.preview-row em { font-style:normal; background:#e3ebd4; padding:.45cqw 1cqw; border-radius:.6cqw; }
+.theme-preview .preview-main { display:block; margin:3cqw 6cqw; }
+.theme-preview .preview-greeting { font-size:3.6cqw; font-weight:650; letter-spacing:-.12cqw; }
+.theme-preview canvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
+.preview-room { margin:2cqw 0; border:1px solid #a5ad92; border-radius:1.2cqw; overflow:hidden; }
+.preview-daybook .preview-room b { display:none; }
+.theme-preview .preview-tabs { justify-content:space-around; color:#526943; padding:1cqw 0; border-bottom:1px solid #cbcdbb; }
+.theme-preview .preview-inbox { justify-content:space-between; padding:2cqw 0 1cqw; font-size:2cqw; }
+.theme-preview :is(.preview-row,.preview-columns) { display:grid; grid-template-columns:2fr 1fr 1.2fr; padding:1.1cqw 1cqw; border-top:1px solid #d6d1bf; }
+.theme-preview .preview-columns,.preview-columns span { font-size:1.35cqw; color:#716e61; }
+.preview-row em { justify-self:start; color:#465e35; }
+.preview-row:has(+ .preview-footer) em,.preview-row:last-child em { background:#e9e4d8; color:#615842; }
+.preview-desktop { background:#f6f1e8; }
+.preview-desktop .preview-nav {
+  position:absolute; inset:0 auto 0 0; width:20%; flex-direction:column; align-items:stretch;
+  background:#e7ded2; padding:3cqw 1.5cqw; border-right:1px solid #c6b8a7;
 }
-.theme-options label:last-child span::before {
-  inset:0 0 auto;
-  height:12px;
-  background:linear-gradient(#96a481 0 0) 7% center/10% 4px no-repeat,
-    repeating-linear-gradient(to right,#96a481 0 20%,transparent 20% 25%) 94% center/40% 3px no-repeat,#e6ebd9;
-}
-.theme-options span::after { inset:auto 16% 6%; height:6px; border-block:2px solid #d6d1bf; }
-.theme-options label:first-child span::after { inset-inline:25% 5%; }
+.preview-desktop .preview-nav b { margin-bottom:4cqw; }
+.preview-desktop .preview-main { margin:0 3cqw 0 23cqw; }
+.preview-desktop .preview-greeting { font:500 1.7cqw/6cqw var(--mono); }
+.preview-desktop .preview-title { background:#dce3cb; padding:1cqw; font-family:var(--mono); }
+.preview-desktop .preview-room { background:#fffaf0; border-radius:0 0 .6cqw .6cqw; box-shadow:.4cqw .4cqw #d6d1bf; margin:0 0 3cqw; }
+.preview-desktop canvas { width:65%; }
+.preview-desktop .preview-room b { flex:1; text-align:center; font-size:2.6cqw; }
+.preview-desktop .preview-tabs { display:none; }
+.preview-desktop .preview-row { background:#fffbf1; padding-block:2cqw; }
+.preview-desktop .preview-columns,.preview-desktop .preview-footer { background:#eeeddd; padding:1.5cqw 1cqw; }
+@media(max-width:760px){ .theme-options { grid-template-columns:minmax(0,1fr); } }
 #theme-message:empty { display:none; }
 @media(max-width:480px){.theme-options{gap:8px}.theme-options label{padding:8px;gap:6px}}
