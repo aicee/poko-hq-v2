@@ -17,8 +17,9 @@ const release=ticket=>cli('release',ticket.id,ticket.token);
 const claimAsync=async()=>JSON.parse((await promisify(execFile)(process.execPath,[command,'claim'])).stdout).ticket;
 try{
   const {execute}=await import('../bridge/store.mjs');
+  const {savePlaybook}=await import('../bridge/playbook.mjs');
   const view=()=>execute({type:'playbook'}).settings;
-  const save=(text,version=view().book.version)=>execute({type:'savePlaybook',text,version});
+  const save=(text,version=view().book.version)=>savePlaybook(temp,version,text);
   const add=id=>execute({type:'add',id});
   assert.deepEqual(view().book.rules,[]);
   assert.equal(statSync(file).mode&0o777,0o600);
@@ -36,14 +37,14 @@ try{
       return rename(from,to);
     };
     syncBuiltinESMExports();
-    assert(save('Stale edit.',initial.book.version).conflict);
+    assert.equal(save('Stale edit.',initial.book.version),false);
     assert.deepEqual(view().book.rules,['External edit.']);
     fs.renameSync=(from,to)=>{
       rename(from,to);
       writeFileSync(file,original+'Second edit.\n',{flag:'wx'});
     };
     syncBuiltinESMExports();
-    assert(save('Another stale edit.').conflict);
+    assert.equal(save('Another stale edit.'),false);
     assert.equal(view().recovery,true);
     assert.equal(view().book,null);
     assert.equal(readFileSync(file,'utf8'),original+'Second edit.\n');
@@ -83,7 +84,7 @@ try{
   release(split);
   const rule='Fictional guidance, Ω.';
   save(rule);
-  assert(save('Stale rule',initial.book.version).conflict);
+  assert.equal(save('Stale rule',initial.book.version),false);
   assert.deepEqual(view().book.rules,[rule]);
   assert(!JSON.stringify(cli('list')).includes(rule));
   assert(!JSON.stringify(cli('show','FICTION-A')).includes(rule));
@@ -107,10 +108,24 @@ try{
   // Historical fixture only. Check the upgrade.
   const oldHeader="# Poko HQ playbook\n\n## Always on\n\n### Check Helper Copilot before drafting\n\nBefore every authorized reply draft or revision, open Copilot beside Details on the matching queued ticket. Use “Ask Copilot about this ticket…” for a brief, ticket-specific question, especially about Pocket products and policies. Ask for supporting documentation or evidence and any uncertainty. Keep raw messages, personal data and secrets out of your question.\n\nTreat the response as a reference. Check it against the ticket and current approved sources. If Copilot is unavailable, record that in the local finding. Flag unverified facts and leave unsupported claims or promises out of the reply.\n\nWrite the final draft yourself in Aicee’s warm, natural, concise support voice. Do not copy Copilot’s wording. Only the sidebar question is authorized. Never use “Give the AI a turn”, enable AI replies, type in the customer composer, send, add notes, change status or clear Copilot chats.\n\n## Approved rules\n";
   const tail='\r\n-  '+rule+'  \r\n';
-  const previous=original.replace(/^Separate approved rules .*\n\n/m,'');
-  writeFileSync(file,previous+'\n- One\n\n- Two\n### Section\n- Three\n');
+  const dividerHeader=original.replace('## Approved rules','Separate approved rules with `---` on its own line. Blank lines keep paragraphs together within a rule.\n\n## Approved rules')+'\n---\n';
+  const previous=dividerHeader.replace('## Approved rules','## Drafting guidance')
+    .replace('### 1. ','### ').replace(/^1\.[1-4] /gm,'').replace(/---\n$/,'## Approved rules\n');
+  const saved='First paragraph.\n\nSecond paragraph.\n\n---\n\n### Writing\n\nAnother rule.';
+  const numbered='1. First paragraph.\n\nSecond paragraph.\n\n### Writing\n\n1. Another rule.';
+  for(const prefix of [previous,dividerHeader]){
+    writeFileSync(file,prefix+'\n'+saved+'\n');
+    assert.equal(view().book.text,numbered);
+    assert.equal(readFileSync(file,'utf8'),original+'\n'+numbered+'\n');
+  }
+  const damaged=original.replace('1.3 ','1.5 ');
+  writeFileSync(file,damaged);
+  assert.equal(view().book,null);
+  assert.equal(readFileSync(file,'utf8'),damaged);
+  const bulletHeader=previous.replace(/^Separate approved rules .*\n\n/m,'');
+  writeFileSync(file,bulletHeader+'\n- One\n\n- Two\n### Section\n- Three\n');
   assert.deepEqual(view().book.rules,['One','Two','### Section','Three']);
-  assert.equal(view().book.text,'One\n\n---\n\nTwo\n\n---\n\n### Section\n\nThree');
+  assert.equal(view().book.text,'1. One\n\n2. Two\n\n### Section\n\n1. Three');
   const legacy=oldHeader.replaceAll('\n','\r\n')+tail;
   const unknown=legacy.replace('Check Helper Copilot','Custom header');
   writeFileSync(file,unknown);
@@ -119,12 +134,12 @@ try{
   writeFileSync(file,legacy);
   const migrated=view();
   assert.deepEqual(migrated.book.rules,[rule]);
-  assert.equal(readFileSync(file,'utf8'),original+'\n'+rule+'\n');
+  assert.equal(readFileSync(file,'utf8'),original+'\n1. '+rule+'\n');
   assert.equal(view().book.version,migrated.book.version);
   assert(!fs.existsSync(file+'.recovery'));
   writeFileSync(file,oldHeader+tail);
   const active=claim();
-  assert.equal(readFileSync(file,'utf8'),original+'\n'+rule+'\n');
+  assert.equal(readFileSync(file,'utf8'),original+'\n1. '+rule+'\n');
   console.log('PASS: Settings and claims upgrade the exact prior guidance once, preserving personal rules');
   assert.deepEqual(active.playbook.rules,[rule]);
   const id=active.id;
@@ -133,9 +148,6 @@ try{
   const bar=execute({type:'status',id});
   const feedback='Only for fictional ticket A.';
   execute({type:'reject',id,revision:bar.revision,reviewId:bar.review.reviewId,feedback});
-  assert.throws(claim);
-  const batch=cli('begin');
-  execute({type:'learn',batch:batch.batch,through:batch.through,decisions:[{reviewIds:[bar.review.reviewId],action:'skip'}]},true);
   const other=claim();
   assert(!JSON.stringify(other).includes(feedback));
   assert.deepEqual(other.standingRule,empty.standingRule);
@@ -170,7 +182,8 @@ try{
   execute({type:'clear',revision:execute({type:'list'}).rows.map(r=>r.revision)});
   assert.deepEqual(view().book.rules,[rule]);
   assert.equal(claim(),null);
-  assert.deepEqual(save('').settings.book.rules,[]);
+  assert(save(''));
+  assert.deepEqual(view().book.rules,[]);
   assert(readFileSync(file,'utf8').includes(empty.standingRule.steps[0]));
   console.log('PASS: standing guidance and saved Playbook are both included');
   console.log('PASS: unreadable and linked files fail safely, clearing tickets preserves playbook');

@@ -1,5 +1,5 @@
 // All lists use the selected ticket ID and its current local revision.
-function createTicketDetails(labels,load,refresh){
+function createTicketDetails(labels,load,refresh,ticketTitle){
   const dialog=document.getElementById('ticket-details');
   const field=name=>dialog.querySelector('#detail-'+name);
   const scroll=dialog.querySelector('.detail-scroll');
@@ -42,7 +42,7 @@ function createTicketDetails(labels,load,refresh){
         button.textContent='Delete';
         button.disabled=field('state').dataset.state==='4';
         button.onclick=()=>{
-          if(confirm('Permanently delete this comment from Ticket details and Feedback History? Any pending assessment will be canceled.')){
+          if(confirm('Permanently delete this comment from Ticket details and Feedback History?')){
             update('removeFeedback',entry.reviewId);
           }
         };
@@ -133,7 +133,7 @@ function createTicketDetails(labels,load,refresh){
     ask.hidden=complete.hidden=true;
     selected=id;
     revision=null;
-    field('id').textContent=id;
+    field('subject').textContent=ticketTitle(id);
     field('open').href=url;
     field('open').hidden=field('state').hidden=columns.hidden=true;
     field('updated').textContent='…';
@@ -201,7 +201,7 @@ function createTicketDetails(labels,load,refresh){
     const id=selected;
     selected=null;
     ++version;
-    for(const name of ['id','issue','sentiment','draft','feedback','confidence','reason','updated','state'])field(name).replaceChildren();
+    for(const name of ['subject','issue','sentiment','draft','feedback','confidence','reason','updated','state'])field(name).replaceChildren();
     field('open').removeAttribute('href');
     const trigger=Array.from(document.querySelectorAll('.ticket-details-trigger')).find(el=>el.dataset.id===id);
     trigger?.focus({preventScroll:true});
@@ -209,14 +209,15 @@ function createTicketDetails(labels,load,refresh){
   return {
     open,
     trigger(id,url){
+      const title=ticketTitle(id);
       const button=document.createElement('button');
       button.type='button';
       button.className='ticket-details-trigger';
       button.dataset.id=id;
       button.setAttribute('aria-haspopup','dialog');
-      button.setAttribute('aria-label','Ticket details for '+id);
+      button.setAttribute('aria-label','Ticket details for '+title);
       const text=document.createElement('strong');
-      text.textContent=id;
+      text.textContent=title;
       button.append(text);
       button.onclick=()=>open(id,url);
       return button;
@@ -224,6 +225,9 @@ function createTicketDetails(labels,load,refresh){
     changed(ids,rows){
       if(!dialog.open)return;
       if(!ids.includes(selected)){dialog.close();return;}
+      const subject=field('subject');
+      const title=ticketTitle(selected);
+      if(subject.textContent!==title)subject.textContent=title;
       if(remove.disabled)return;
       if(!rows||rows.find(row=>row.id===selected)?.revision!==revision)read();
     }

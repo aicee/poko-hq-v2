@@ -1,5 +1,5 @@
-import {installLearning,migrateFeedback,learningInfo,decideSuggestion,begin,learn,currentBook,hasPending} from './learning.mjs';
-import {appDir,bookDir as dir,needsRecovery,savePlaybook,standingRule} from './playbook.mjs';
+import {installLearning,migrateFeedback,learningInfo,decideSuggestion,currentBook} from './learning.mjs';
+import {appDir,bookDir as dir,needsRecovery,standingRule} from './playbook.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS ticket_info(
  ticket_id TEXT PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
  issue TEXT, sentiment TEXT, updated INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ticket_subjects(
+ ticket_id TEXT PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+ subject TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS prior_drafts(
  review_id TEXT PRIMARY KEY REFERENCES rejections(review_id),
  ticket_id TEXT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
@@ -52,12 +56,7 @@ const valid=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,200}$/.test(id);
 function requireThat(ok,message='Invalid request'){if(!ok)throw Error(message);}
 
 function settings(request){
-  let conflict=false;
-  if(request.type==='savePlaybook'){
-    const {version}=currentBook(db,dir);
-    conflict=request.version!==version||!savePlaybook(dir,version,request.text);
-  }
-  if(request.type==='decideSuggestion')conflict=!decideSuggestion(db,dir,request);
+  const conflict=request.type==='decideSuggestion'&&!decideSuggestion(db,dir,request);
   let book=null,error;
   try{book=currentBook(db,dir);}catch(e){error=e.message;}
   return {settings:{standingRule,book,error,path:join(dir,'PLAYBOOK.md'),recovery:!book&&needsRecovery(dir),...learningInfo(db,book)},conflict};
@@ -84,7 +83,7 @@ function ticketDetails(id,before){
   return {ticket};
 }
 function run(request,agent){
-  const {type,id,state,revision,legacy,token,finding,confidence,reason,draft,feedback,issue,sentiment,before,through=Number.MAX_SAFE_INTEGER}=request;
+  const {type,id,state,revision,legacy,token,finding,confidence,reason,draft,feedback,issue,sentiment,before}=request;
   let {reviewId}=request;
   migrateFeedback(db);
   const now=Date.now();
@@ -93,12 +92,11 @@ function run(request,agent){
     sql('UPDATE tickets SET state=1,revision=? WHERE state=2',randomUUID());
   }
   sql('UPDATE tickets SET state=0,token=NULL,expires=NULL,revision=? WHERE state=4 AND expires<=?',randomUUID(),now);
-  if(!agent&&['playbook','savePlaybook','decideSuggestion'].includes(type))return settings(request);
+  if(!agent&&['playbook','decideSuggestion'].includes(type))return settings(request);
   if(agent&&type==='begin'){
-    requireThat(Number.isSafeInteger(through)&&through>=0);
-    return begin(db,currentBook(db,dir),request.through);
+    currentBook(db,dir);
+    return {queued:db.prepare('SELECT count(*) n FROM tickets WHERE state=0').get().n};
   }
-  if(agent&&type==='learn')return learn(db,dir,request);
   if(type==='migrate'){
     requireThat(Array.isArray(legacy));
     if(sql("INSERT OR IGNORE INTO metadata VALUES('imported')").changes){
@@ -110,10 +108,10 @@ function run(request,agent){
     return {};
   }
   if(type==='list'){
-    // Keep the agent's queue inventory minimal. Only HQ lists include the saved sentiment.
+    // Keep the agent's queue inventory minimal. Only HQ lists include the saved issue and sentiment.
     const rows=db.prepare(agent
       ? 'SELECT id,state,revision,expires FROM tickets ORDER BY rowid'
-      : 'SELECT t.id,t.state,t.revision,t.expires,i.sentiment FROM tickets t LEFT JOIN ticket_info i ON i.ticket_id=t.id ORDER BY t.rowid'
+      : 'SELECT t.id,t.state,t.revision,t.expires,i.issue,i.sentiment,s.subject FROM tickets t LEFT JOIN ticket_info i ON i.ticket_id=t.id LEFT JOIN ticket_subjects s ON s.ticket_id=t.id ORDER BY t.rowid'
     ).all();
     return {rows};
   }
@@ -132,8 +130,6 @@ function run(request,agent){
   if(type==='claim'&&agent){
     const row=db.prepare('SELECT id FROM tickets WHERE state=0 ORDER BY rowid LIMIT 1').get();
     if(!row)return {ticket:null};
-    requireThat(Number.isSafeInteger(through)&&through>=0);
-    requireThat(!hasPending(db,through),'Assess pending feedback with begin and learn before claiming tickets.');
     const {rules}=currentBook(db,dir);
     const lease=randomUUID(),expires=now+30*60*1000;
     sql('UPDATE tickets SET state=4,token=?,expires=?,revision=? WHERE id=?',lease,expires,randomUUID(),row.id);
@@ -151,7 +147,7 @@ function run(request,agent){
     // Keep the rejection so deleting its comment can never reactivate a draft.
     requireThat(sql('UPDATE tickets SET revision=? WHERE id=? AND revision=? AND state<>4',randomUUID(),id,revision).changes,'Ticket changed');
     requireThat(sql("UPDATE rejections SET feedback='' WHERE ticket_id=? AND review_id=? AND feedback<>''",id,reviewId).changes,'Feedback changed');
-    const removed=db.prepare("DELETE FROM assessments WHERE review_id=? AND outcome IN ('Pending','Needs approval') RETURNING suggestion").get(reviewId);
+    const removed=db.prepare("DELETE FROM assessments WHERE review_id=? AND outcome IN ('Saved','Needs approval') RETURNING suggestion").get(reviewId);
     if(removed?.suggestion){
       sql('DELETE FROM rule_suggestions WHERE key=? AND NOT EXISTS (SELECT 1 FROM assessments WHERE suggestion=?)',removed.suggestion,removed.suggestion);
     }
@@ -165,6 +161,10 @@ function run(request,agent){
   }
   if(type==='add'||type==='status'){
     if(type==='add')sql('INSERT OR IGNORE INTO tickets(id,revision) VALUES(?,?)',id,randomUUID());
+    const {subject}=request;
+    if(!agent&&typeof subject==='string'&&subject.trim()&&subject.length<=1000){
+      sql('INSERT OR IGNORE INTO ticket_subjects SELECT id,? FROM tickets WHERE id=?',subject.trim(),id);
+    }
     if(type==='add')return {queued:true};
     // The bar may read a single matching ticket. Findings never leave the local agent interface.
     const row=db.prepare('SELECT state,revision FROM tickets WHERE id=?').get(id);
@@ -194,7 +194,7 @@ function run(request,agent){
     reviewId=row.review_id??randomUUID();
     sql('INSERT INTO rejections(review_id,ticket_id,feedback,created) VALUES(?,?,?,?)',reviewId,id,feedback,now);
     if(!row.review_id)sql('INSERT INTO pending_finding_feedback VALUES(?,?)',reviewId,id);
-    sql("INSERT INTO assessments(review_id,outcome) VALUES(?,'Pending')",reviewId);
+    sql("INSERT INTO assessments(review_id,outcome) VALUES(?,'Saved')",reviewId);
     sql('UPDATE tickets SET state=5,revision=? WHERE id=?',randomUUID(),id);
     return {id,reviewId};
   }

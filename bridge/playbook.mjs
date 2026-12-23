@@ -6,8 +6,8 @@ import {homedir} from 'node:os';
 export const appDir=process.env.POKO_TEST_DIR || join(homedir(),'Library/Application Support/Poko HQ v2');
 export const bookDir=process.env.POKO_TEST_DIR || join(import.meta.dirname,'..');
 const header=readFileSync(new URL('./playbook-template.md',import.meta.url),'utf8').replaceAll('\r\n','\n');
-const [title,...steps]=header.split('### ')[1].split('\n\n');
-export const standingRule={title,steps:steps.slice(0,-1)};
+const [title,...steps]=header.trimEnd().split('### ')[1].split('\n\n');
+export const standingRule={title,steps};
 
 // Only these protected headers used one Markdown bullet per rule.
 const priorHeaders=new Set([
@@ -15,7 +15,9 @@ const priorHeaders=new Set([
   '1291d0b818d61c00b928ac384fa3b2b24ec077350732a7c0ab6cee32d4712799',
   '5f7bb51d5bb7acdbc01c74930018888efb0ec6f6b30c8cf0f836be5d7eb670d8'
 ]);
-const invalid='Cannot access the Playbook. Check PLAYBOOK.md in Settings. Keep the standing section intact and separate rules with --- on its own line (up to 12,000 characters total).';
+const dividerHeader='d0f27431e649154cf8c72350ff2e85b8ad306c4321dcee824d9d378f3195c87e';
+const previousHeader='89b4491506d822d30231ae6c96afd9c4cbda3c8a641934e93b3735b1bb2136ad';
+const invalid='Cannot access the Playbook. Check PLAYBOOK.md in Settings. Keep the Copilot guidance intact and number rules under each section (up to 12,000 characters total).';
 const pathFor=dir=>join(dir,'PLAYBOOK.md');
 const recoveryFor=dir=>join(dir,'PLAYBOOK.md.recovery');
 export const needsRecovery=dir=>existsSync(recoveryFor(dir));
@@ -47,7 +49,7 @@ export function validRule(text){
   return validText(text)&&!!text&&!text.startsWith('### ')&&parseRules(text)[0]===text;
 }
 
-function parseRules(text){
+function parseRules(text,legacy=false){
   if(!validText(text))throw Error(invalid);
   const rules=[];
   let block=[];
@@ -57,18 +59,30 @@ function parseRules(text){
     block=[];
   }
   for(const line of text.split('\n')){
-    if(line.trim()==='---')flush();
+    const numbered=!legacy&&/^\d+\. +(.+)$/.exec(line);
+    if(numbered){
+      flush();
+      block.push(numbered[1]);
+    }else if(line.trim()==='---')flush();
     else if(line.trim().startsWith('### ')){
       flush();
       rules.push(line.trim());
-    }else block.push(line);
+    }else block.push(!legacy&&/^ +\d+\. /.test(line)?line.slice(1):line);
   }
   flush();
   return rules;
 }
 
 export function formatRules(rules){
-  return rules.map((rule,i)=>i===0||rules[i-1].startsWith('### ')?rule:'---\n\n'+rule).join('\n\n');
+  let number=0;
+  return rules.map(rule=>{
+    if(rule.startsWith('### ')){
+      number=0;
+      return rule;
+    }
+    // Keep numbered examples inside a rule from becoming separate rules.
+    return ++number+'. '+rule.replace(/\n(?= *\d+\. )/g,'\n ');
+  }).join('\n\n');
 }
 
 function render(text){
@@ -94,21 +108,30 @@ function readBookFile(file){
     const stat=fstatSync(fd);
     if(!stat.isFile()||stat.nlink!==1||stat.size>65536)throw Error();
     const raw=readFileSync(fd);
-    const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
-    const boundary=/^## Approved rules(?:\r?\n|$)/m.exec(text);
-    if(!boundary)throw Error();
-    const end=boundary.index+boundary[0].length;
-    const prefix=text.slice(0,end).replace(/\r\n/g,'\n').replace(/\n?$/,'\n');
-    let content=text.slice(end).replaceAll('\r\n','\n').replace(/^\n/,'').replace(/\n$/,'');
-    const upgrade=prefix!==header;
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(raw).replaceAll('\r\n','\n');
+    const upgrade=!text.startsWith(header)&&text!==header.trimEnd();
+    let end=header.length,bullets=false;
     if(upgrade){
-      if(!priorHeaders.has(createHash('sha256').update(prefix).digest('hex')))throw Error();
+      const divider=/^---(?:\n|$)/m.exec(text);
+      if(divider&&createHash('sha256').update(text.slice(0,divider.index)+'---\n').digest('hex')===dividerHeader){
+        end=divider.index+divider[0].length;
+      }else{
+        const boundary=/^## Approved rules(?:\n|$)/m.exec(text);
+        if(!boundary)throw Error();
+        end=boundary.index+boundary[0].length;
+        const hash=createHash('sha256').update(text.slice(0,end).replace(/\n?$/,'\n')).digest('hex');
+        bullets=priorHeaders.has(hash);
+        if(!bullets&&hash!==previousHeader)throw Error();
+      }
+    }
+    let content=text.slice(end).replace(/^\n/,'').replace(/\n$/,'');
+    if(bullets){
       const rows=content.split('\n').filter(line=>line.trim());
       if(rows.some(line=>!/^(?:-\s+|### )\S/.test(line)))throw Error();
       const entries=rows.map(line=>line.replace(/^-\s+/,'').trim());
       if(entries.includes('---'))throw Error(invalid);
       content=formatRules(entries);
-    }
+    }else if(upgrade)content=formatRules(parseRules(content,true));
     const rules=parseRules(content);
     return {version:createHash('sha256').update(raw).digest('hex'),text:content,rules,body:render(content),upgrade};
   }catch{

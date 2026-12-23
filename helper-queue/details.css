@@ -1,4 +1,4 @@
-/* Extend the ID button over the padded first cell. The Helper link stays independent. */
+/* Extend the title button over the padded first cell. The Helper link stays independent. */
 .row .ticket-details-trigger {
   align-self:stretch;
   margin:-13px 0 -13px -17px;
@@ -9,9 +9,11 @@
   gap:10px;
   outline-offset:-3px;
 }
-.ticket-details-trigger strong { text-decoration:underline dotted #a7ad91; text-underline-offset:4px; }
-.ticket-details-trigger:is(:hover,:focus-visible) strong { color:#394d2d; text-decoration-style:solid; }
-.ticket-details-trigger:is(:hover,:focus-visible)::after { content:"›"; font-size:18px; color:#6e8059; }
+.ticket-details-trigger strong { text-align:left; text-decoration:underline dotted #a7ad91; text-underline-offset:4px; }
+.ticket-details-trigger:focus-visible strong{ color:#394d2d; text-decoration-style:solid; }
+@media (hover:hover) and (pointer:fine) { .ticket-details-trigger:hover strong{ color:#394d2d; text-decoration-style:solid; } }
+.ticket-details-trigger:focus-visible::after{ content:"›"; font-size:18px; color:#6e8059; }
+@media (hover:hover) and (pointer:fine) { .ticket-details-trigger:hover::after{ content:"›"; font-size:18px; color:#6e8059; } }
 body:has(#ticket-details[open]) {overflow:hidden}
 #ticket-details {
   padding:0;
@@ -50,7 +52,7 @@ body:has(#ticket-details[open]) {overflow:hidden}
   color:#594f44;
   border-radius:4px;
 }
-.detail-close:hover { background:#d6caba; }
+@media (hover:hover) and (pointer:fine) { .detail-close:hover{ background:#d6caba; } }
 .detail-scroll { overflow:auto; overscroll-behavior:contain; padding:22px 24px 25px; }
 .detail-label {
   margin-bottom:6px;
@@ -61,7 +63,7 @@ body:has(#ticket-details[open]) {overflow:hidden}
 }
 .detail-identity { margin-bottom:20px; flex-wrap:wrap; }
 .detail-identity>div { min-width:0; flex:1 1 240px; }
-#detail-id { font:600 16px/1.45 var(--mono); color:#516342; overflow-wrap:anywhere; }
+#detail-subject { font-size:16px; font-weight:600; line-height:1.45; color:#516342; overflow-wrap:anywhere; }
 #detail-state { padding:6px 10px; }
 .detail-columns {display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:18px; align-items:start;}
 .detail-summary,.detail-review {display:grid; gap:14px; min-width:0; grid-template-columns:minmax(0,1fr)}
@@ -92,23 +94,24 @@ body:has(#ticket-details[open]) {overflow:hidden}
 #detail-feedback time {color:var(--muted);font-size:11px;}
 .feedback-actions {display:flex; align-items:center; gap:8px; margin-bottom:4px;}
 .feedback-actions button {margin:0 -8px 0 auto; padding:5px 8px; border-radius:4px; color:#8b4636; font-size:12px; font-weight:600;}
-.feedback-actions button:hover:not(:disabled) {background:#f6e1d6; color:#743929;}
+@media (hover:hover) and (pointer:fine) { .feedback-actions button:hover:not(:disabled){background:#f6e1d6; color:#743929;} }
 #detail-feedback summary,#detail-more {cursor:pointer; color:#536641; font-size:12px; font-weight:600; margin-top:9px;}
 #detail-feedback details p {padding:9px 12px; margin-top:8px; background:#efe9db; border-left:3px solid #b99e83; }
 .detail-footer { padding:14px 24px; background:#eae2d6; border-top:1px solid var(--line); flex:none; font-size:12px; color:var(--muted); }
 .detail-footer time {margin-left:4px; color:#544a41; font-weight:500}
 #detail-complete {background:#60754e;border-color:#506240; color:#fffdf3;}
-#detail-complete:hover:not(:disabled) {background:#4e623e;}
+@media (hover:hover) and (pointer:fine) { #detail-complete:hover:not(:disabled){background:#4e623e;} }
 @media(max-width:700px){
   .row .ticket-details-trigger {margin:-10px 0 -10px -10px;padding:10px 0 10px 10px}
-  .ticket-details-trigger:is(:hover,:focus-visible)::after {display:none;}
+  .ticket-details-trigger:focus-visible::after{display:none;}
+@media (hover:hover) and (pointer:fine) { .ticket-details-trigger:hover::after{display:none;} }
   #ticket-details {width:calc(100vw - 18px)}
   .detail-window {max-height:calc(100dvh - 20px)}
   .detail-columns {grid-template-columns:minmax(0,1fr);gap:12px;}
   .detail-titlebar,.detail-footer {padding:10px 12px;}
   .detail-scroll {padding:16px 13px;}
   .detail-identity {margin-bottom:13px;gap:8px;}
-  #detail-id {font-size:13px}
+  #detail-subject {font-size:13px}
   .detail-columns section {padding:12px;}
   #detail-feedback article:first-child .feedback-actions button {top:8px; right:12px;}
   .detail-footer {font-size:11px;gap:7px;}
@@ -118,13 +121,13 @@ body:has(#ticket-details[open]) {overflow:hidden}
 .detail-buttons { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .detail-footer > div:first-child { margin-right:auto; }
 #detail-delete { background:#fcf6ec; color:#8b4636; border-color:#c7a797; box-shadow:2px 2px 0 #dac8b9; }
-#detail-delete:hover { background:#f6e1d6; border-color:#a76954; }
+@media (hover:hover) and (pointer:fine) { #detail-delete:hover{ background:#f6e1d6; border-color:#a76954; } }
 #detail-confirm { background:#f5e8de; border-color:#cfb4a4; }
 #detail-question { color:#7b3a2b; font-size:14px; }
 #ticket-details #detail-consequence { margin-top:4px; color:#604c42; font-size:12px; }
 #detail-confirm .detail-buttons { flex-shrink:0; }
 #detail-remove { background:#8c4736; border-color:#793a2c; color:#fffdf3; box-shadow:2px 2px 0 #d8bba9; }
-#detail-remove:hover { background:#743929; }
+@media (hover:hover) and (pointer:fine) { #detail-remove:hover{ background:#743929; } }
 @media(max-width:700px){
   .detail-footer { flex-direction:column; align-items:stretch; gap:10px; }
   .detail-footer time { display:inline; margin-left:4px; }

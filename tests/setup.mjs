@@ -13,7 +13,7 @@ const file=join(support,'Google/Chrome/NativeMessagingHosts/org.poko.queue.json'
 try{
   mkdirSync(join(root,'bridge'),{recursive:true});
   mkdirSync(join(root,'helper-queue'));
-  for(const name of ['register','native','store','playbook','learning']){
+  for(const name of ['register','native','events','store','playbook','learning']){
     const script=join('bridge',name+'.mjs');
     copyFileSync(join(import.meta.dirname,'..',script),join(root,script));
   }
@@ -75,14 +75,17 @@ try{
   assert.equal(migrated.path,realpathSync(project));
   assert.equal(statSync(project).mode&0o777,0o600);
   assert.equal(readFileSync(project,'utf8'),approved);
-  const saved=native({type:'savePlaybook',version:migrated.book.version,text:'### Writing\nNew lesson.'});
-  assert.deepEqual(saved.settings.book.rules,['### Writing','New lesson.']);
+  assert.equal(native({type:'savePlaybook',version:migrated.book.version,text:''}).ok,false);
+  assert.equal(readFileSync(project,'utf8'),approved);
+  writeFileSync(project,base+'\n### Writing\nNew lesson.\n');
+  const saved=settings().book.rules;
+  assert.deepEqual(saved,['### Writing','New lesson.']);
   assert.equal(readFileSync(legacy,'utf8'),approved);
   renameSync(project,project+'.moved');
   assert.equal(settings().book,null);
   assert(!existsSync(project));
   renameSync(project+'.moved',project);
-  assert.deepEqual(settings().book.rules,saved.settings.book.rules);
+  assert.deepEqual(settings().book.rules,saved);
   // A second user receives only the project file, with no prior queue or history.
   const otherHome=join(temp,'Other Mac');
   mkdirSync(otherHome);
@@ -96,7 +99,7 @@ try{
     console.log(JSON.stringify({inventory,rules:ticket.playbook.rules}));
   `],{cwd:otherHome,env:{...env,HOME:otherHome}}));
   assert.deepEqual(imported.inventory.rows,[]);
-  assert.deepEqual(imported.rules,saved.settings.book.rules);
+  assert.deepEqual(imported.rules,saved);
   console.log('PASS: portable Playbook, backup, conflict, recovery and first claim on another Mac');
   run('--remove');
   assert(!existsSync(file)&&!existsSync(manifest.path));

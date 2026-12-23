@@ -3,6 +3,16 @@
   globalThis.__pokoV2=true;
   let current=null,host=null,generation=0;
   let position=null,minimized=false,timer=null,refreshTicket=null;
+  let daybook;
+  watchTheme(enabled=>{
+    daybook=enabled;
+    if(host)applyTheme();
+  });
+  function applyTheme(){
+    host.style.visibility=daybook===undefined?'hidden':'visible';
+    host.toggleAttribute('data-daybook',!!daybook);
+    host.shadowRoot.querySelector('.rating').classList.toggle('daybook',!!daybook);
+  }
   function place(){
     if(!host || !position)return;
     const x=Math.max(8,Math.min(position.x,innerWidth-host.offsetWidth-8));
@@ -77,20 +87,33 @@
       #feedback{height:70px}
       #actions{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}
       #complete{flex:1 0 auto}
-      article.pending{background:none;padding:0;border:0}
-      .pending #actions{margin:0 2px 2px 0}
-      .pending dl,.pending #insert,.pending #reject{display:none}
       button{flex:1;min-height:31px;border-radius:4px;padding:5px 9px;cursor:pointer;
         font:inherit;font-weight:600;border:1px solid #51633e;box-shadow:2px 2px #d1d7bd;
         background:#60754e;color:#fffdf3}
-      button:enabled:hover{background:#51633e}
+      @media (hover:hover) and (pointer:fine) { button:enabled:hover{background:#51633e} }
       #reject,#cancel{background:#f9f3e7;color:#775243;border-color:#c6ad97}
-      #reject:hover,#cancel:hover{background:#efe2d2}
+      @media (hover:hover) and (pointer:fine) { #reject:hover,#cancel:hover{background:#efe2d2} }
       button:disabled{cursor:default;opacity:.58}
       #insert:disabled{background:#e6e4d8;border-color:#ccc7b7;color:#676456;box-shadow:none;opacity:1}
       :focus-visible{outline:2px solid #647b51;outline-offset:1px}
       #feedback-box{border-top:1px dashed #d8cfbc;margin-top:10px;padding-top:8px}
       #save{margin-right:6px}
+      :host(.daybook) article{border-radius:10px;background:#fffdf6;padding:14px;font-size:13px}
+      :host(.daybook) #draft,:host(.daybook) #feedback{font-size:14px;line-height:1.55}
+      :host(.daybook) #draft{height:clamp(120px,19vh,184px)}
+      :host(.daybook) .score{padding-bottom:10px;margin-bottom:10px;border-bottom-style:solid}
+      :host(.daybook) #copy,:host(.daybook) #feedback-box{margin-top:14px;padding-top:12px;border-top-style:solid}
+      :host(.daybook) #actions{gap:8px}
+      :host(.daybook) article #actions{margin-top:14px}
+      :host(.daybook) #complete{background:transparent;color:#45583b;border-color:#a4b093}
+      :host(.daybook) #reject{background:transparent;color:#8b422e;border-color:#d3ada0}
+      :host(.daybook) .draft-heading .translate{width:44px}
+      @media (hover:hover) and (pointer:fine){
+        :host(.daybook) #complete:enabled:hover{background:#e6ebd9}
+        :host(.daybook) #reject:enabled:hover{background:#f6e1d6}
+      }
+      :host(.daybook) button,:host(.daybook) .draft-heading .translate{border-radius:22px;box-shadow:none;min-height:44px}
+      :host(.daybook) .draft-heading select,:host(.daybook) textarea{border-radius:8px;box-shadow:none}
     </style>
     <article>
       <dl><div class="score"><dt>Confidence</dt><dd id="level"></dd></div>
@@ -103,7 +126,7 @@
       </div>
       <div id="feedback-box" hidden>
         <label for="feedback">Feedback for Poko-chan</label>
-        <textarea id="feedback" maxlength="2000" spellcheck="false" placeholder="What should change? Poko-chan will check for lessons on the next queue run."></textarea>
+        <textarea id="feedback" maxlength="2000" spellcheck="false" placeholder="What should change? Your comment will be saved in Feedback History."></textarea>
         <button type="button" id="save">Save feedback</button><button type="button" id="cancel">Cancel</button>
       </div>
       <div id="message" role="status"></div>
@@ -130,7 +153,7 @@
     function on(name,action){
       el(name).onclick=event=>{
         if(!event.isTrusted||!active()||working)return;
-        if(current?.state===1||(name==='complete'&&current?.state===0))action();
+        if(current?.state===1)action();
       };
     }
     function notify(text){
@@ -170,7 +193,6 @@
         el('feedback').readOnly=false;
         for(const node of panel.querySelectorAll('button'))node.disabled=false;
         el('insert').disabled=!current?.review;
-        el('complete').disabled=current?.state===4;
       }
     }
     // Keep typing in the local feedback form separate from page keyboard shortcuts.
@@ -184,15 +206,13 @@
     on('cancel',()=>{el('feedback').value='';feedbackMode(false);el('reject').focus();});
     on('save',()=>act('reject'));
     return result=>{
-      const pending=result?.state===0||result?.state===4;
-      const next=pending||result?.state===1||result?.rating?result:null;
+      const next=result?.state===1||result?.rating?result:null;
       // Polling and window focus must not erase an open feedback form.
       if(current&&next&&current.revision===next.revision&&current.state===next.state&&
           current.review?.reviewId===next.review?.reviewId&&current.rating?.reason===next.rating?.reason&&
           current.rating?.confidence===next.rating?.confidence)return;
       current=next;
       container.hidden=!next;
-      panel.querySelector('article').classList.toggle('pending',pending);
       feedbackMode(false);
       el('feedback').value='';
       el('draft').value=next?.review?.draft??'';
@@ -204,14 +224,51 @@
       el('reason-title').textContent=noDraft?'What I did and why there’s no draft':'Basis for confidence';
       el('reason').textContent=next?.rating?.reason??(noDraft?'This earlier review didn’t record why no reply was drafted.':'No confidence assessment was saved with this review.');
       el('insert').disabled=working||!next?.review;
-      el('actions').hidden=!pending&&next?.state!==1;
-      el('complete').disabled=working||next?.state===4;
+      el('actions').hidden=next?.state!==1;
+      el('complete').disabled=working;
       container.scrollTop=0;
     };
+  }
+  function ticketSubject(header){
+    const tab=document.title.trim()
+      .replace(/\s+[|·–—-]\s+[^\s@]+@[^\s@]+$/,'')
+      .replace(/(?:^|\s+[|·–—-]\s+)(?:HeyPocket|Helper(?: Pocket)?)$/i,'').trim();
+    if(!header)return tab;
+    const heading=header.querySelector('[data-testid="conversation-subject"],[data-testid="conversation-title"],[data-testid="ticket-subject"],[data-testid="ticket-title"]')
+      ||header.querySelector('h1,h2,[role="heading"]');
+    // Read the subject line only. The next line contains category metadata.
+    const text=(heading||header).innerText.trim().split('\n')[0].trim();
+    if(!text)return tab;
+    const prefix=text.replace(/(?:…|\.{3})$/,'');
+    if(!prefix)return tab;
+    if(prefix===text)return text;
+    const title=heading?.title||header.querySelector('[title].truncate,[title][class*="line-clamp"]')?.title;
+    for(const full of [title,tab]){
+      if(full?.startsWith(prefix)&&full.length>prefix.length)return full;
+    }
+    return text;
+  }
+  let subject='',previousSubject='',lastHeader,lastTab;
+  function readSubject(){
+    const header=document.querySelector('[data-testid="conversation-header"]');
+    const value=ticketSubject(header);
+    // Different conversations can share a subject. Only ignore the unchanged old view.
+    if(value===previousSubject&&(header?header===lastHeader:document.title===lastTab))return '';
+    lastHeader=header;
+    lastTab=document.title;
+    if(value)previousSubject='';
+    return value;
   }
   function sync() {
     const id=pokoTicket(location.href);
     pokoReply.routeChanged(id);
+    // Helper can change the URL before replacing the previous ticket's heading.
+    if(id!==current)previousSubject=id&&current?subject:'';
+    const next=id?readSubject():'';
+    if(next!==subject){
+      subject=next;
+      if(id&&id===current&&subject)refreshTicket?.();
+    }
     if(id===current&&(id===null||host?.isConnected))return;
     clearTimeout(timer);
     refreshTicket=null;
@@ -236,21 +293,67 @@
       strong small{font-size:9px;color:#546546;letter-spacing:0;margin-left:2px}
       .ticket{display:none;color:#665a50;font:11px "SFMono-Regular",Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       button{font:550 12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;border:1px solid #796557;border-radius:4px;padding:6px 6px;cursor:pointer;background:var(--brown);color:white;box-shadow:2px 2px 0 #c5cdb3}
-      button:enabled:hover{background:#796557}
+      @media (hover:hover) and (pointer:fine) { button:enabled:hover{background:#796557} }
       button:enabled:active{box-shadow:none;transform:translate(1px,1px)}
       button:disabled{cursor:default;background:#dce3cb;color:#46563e;border-color:#a0ac8d;box-shadow:none}
-      .secondary,.toggle{background:#fffaf0;color:#526044;border-color:#b1b79c;box-shadow:2px 2px 0 #d1d7bd}
-      .secondary:enabled:hover,.toggle:enabled:hover{background:#edf0e0}
+      .secondary,.toggle{background:transparent;color:#526044;border:0;box-shadow:none}
+      @media (hover:hover) and (pointer:fine) { .secondary:enabled:hover,.toggle:enabled:hover{background:#edf0e0} }
       .toggle{display:inline-grid;place-items:center;box-sizing:border-box;flex:none;width:26px;height:26px;padding:0}
       .toggle[aria-expanded="true"] .vertical{display:none}
-      :focus-visible{outline:2px solid #647b51;outline-offset:1px}
+      :focus-visible{outline:2px solid #343432;outline-offset:1px}
       p{order:3;width:100%;margin:0;overflow-wrap:anywhere}
-      section:has(.rating:not([hidden])):not(.mini){width:min(320px,100vw - 16px)}
+      section:where(:has(.rating:not([hidden]))):not(.mini){width:min(320px,100vw - 16px)}
       .rating{order:2;flex-basis:100%;min-width:0;margin-top:3px;max-height:min(70vh,100vh - 102px);overflow:auto;overscroll-behavior:contain}
       @media(max-width:350px){
         section{column-gap:4px;padding-inline:6px}
         .queue{gap:4px}
         .queue button{font-size:11px;padding-inline:4px}
+      }
+      :host([data-daybook]) section{
+        --paper:#fcfaf4;--line:#dfddcf;--brown:#526943;--target:40px;
+        max-width:min(376px,100vw - 16px);padding:10px;gap:8px;border:0;
+        border-radius:19px;box-shadow:0 0 0 1px #3533201a,0 2px 4px #2927140a,0 8px 24px #2927141a;
+        -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums
+      }
+      :host([data-daybook]) section:not(.mini){width:min(376px,100vw - 16px)}
+      :host([data-daybook]) header{flex:1 0 auto;min-width:0;min-height:var(--target);padding:0 6px;gap:8px}
+      :host([data-daybook]) .mark{box-shadow:none;width:16px;height:16px;font-size:15px;pointer-events:none}
+      :host([data-daybook]) .queue{gap:8px}
+      :host([data-daybook]) button{
+        box-shadow:none;border:0;border-radius:9px;min-height:var(--target);font-weight:600;
+        transition:background-color 150ms ease-out,transform 150ms ease-out
+      }
+      :host([data-daybook]) .queue button{padding:0 10px;font-size:12px}
+      :host([data-daybook]) .queue button:first-child{width:116px;padding-inline:4px}
+      :host([data-daybook]) .mini{gap:12px}
+      :host([data-daybook]) .toggle:focus-visible{outline:2px solid #686963;outline-offset:-3px}
+      :host([data-daybook]) .queue button:enabled:first-child{box-shadow:inset 0 1px 0 #ffffff26,0 1px 2px #25321c26}
+      :host([data-daybook]) .queue .secondary{font-weight:500}
+      :host([data-daybook]) .toggle{width:var(--target);color:#676c60}
+      @media (hover:hover) and (pointer:fine) {
+        :host([data-daybook]) .queue button:enabled:first-child:hover{background:#405431}
+        :host([data-daybook]) .secondary:hover,:host([data-daybook]) .toggle:hover{background:#eceee4}
+      }
+      :host([data-daybook]) button:enabled:active{transform:scale(.97)}
+      @media(prefers-reduced-motion:reduce){
+        :host([data-daybook]) button:enabled{transition:none;transform:none}
+      }
+      @media(pointer:coarse){
+        :host([data-daybook]) section{--target:44px}
+        :host([data-daybook]) .queue .secondary{padding-inline:6px}
+      }
+      @media(max-width:382px){
+        :host([data-daybook]) section:not(.mini) strong{display:none}
+        :host([data-daybook]) .queue button{padding-inline:6px}
+      }
+      @media(max-width:330px){
+        :host([data-daybook]) section:not(.mini),:host([data-daybook]) .queue{column-gap:4px}
+      }
+      :host([data-daybook]) p{border-top:1px solid var(--line);padding:8px 7px 3px;font-size:12px;color:#526044}
+      :host([data-daybook]) p.error{color:#8b422e}
+      :host([data-daybook]) p.error::before{
+        content:"!";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:6px;
+        border-radius:50%;background:#f5e2d7;font-size:11px;font-weight:700;pointer-events:none
       }
       .mini .rating{display:none}
       .mini{width:auto;padding:5px 7px}.mini .body,.mini p,.mini .ticket,p:empty,[hidden]{display:none}
@@ -260,9 +363,14 @@
         <rect class="vertical" x="5" y="1" width="2" height="10"/>
       </svg>
     </button><div class="rating" aria-live="polite" hidden></div><p role="status" aria-live="polite"></p></section>`;
+    applyTheme();
     root.querySelector('.ticket').textContent=id;
     root.querySelector('header').title='Drag to move or use arrow keys · '+id;
     const body=root.querySelector('.body'),status=root.querySelector('[role=status]');
+    function setStatus(message,error=false){
+      status.classList.toggle('error',error);
+      status.textContent=message;
+    }
     const active=()=>version===generation&&pokoTicket(location.href)===id;
     const button=(text,action)=>{const el=document.createElement('button');el.type='button';el.textContent=text;el.onclick=e=>{if(e.isTrusted&&active())action(el);};return el;};
     const showReview=reviewPanel(root.querySelector('.rating'),id,active,refresh);
@@ -273,10 +381,11 @@
       el.disabled=true;
       el.textContent='Adding…';
       try{
-        await send({type:'add',id});
+        subject=readSubject();
+        await send({type:'add',id,subject});
         if(!active())return;
         el.textContent='Queued ✓';
-        status.textContent='Saved locally.';
+        setStatus('Saved locally.');
         adding=false;
         await refresh();
       }catch{
@@ -284,11 +393,11 @@
         adding=false;
         el.disabled=false;
         el.textContent='Retry add';
-        status.textContent='Could not save. Try again.';
+        setStatus('Could not save. Try again.',true);
       }
     });
     const view=button('View HQ',()=>send({type:'open',id}).catch(()=>{
-      if(active())status.textContent='Could not open Poko HQ. Try the extension icon.';
+      if(active())setStatus('Could not open Poko HQ. Try the extension icon.',true);
     }));
     view.className='secondary';
     body.append(add,view);
@@ -298,14 +407,14 @@
       clearTimeout(timer);
       const check=++request;
       try{
-        const result=await send({type:'status',id});
+        const result=await send({type:'status',id,subject});
         if(!active()||check!==request)return;
         if(result.id!==id)throw Error('Ticket changed');
         const {queued,state}=result;
         add.disabled=queued;
         add.textContent=queued?labels[state]:'Add to queue';
-        if(state!==0||status.textContent!=='Saved locally.')status.textContent='';
-        if(state===5)status.textContent=result.hasFeedback?'Review rejected. Feedback saved locally.':'Review rejected.';
+        if(state!==0||status.textContent!=='Saved locally.')setStatus('');
+        if(state===5)setStatus(result.hasFeedback?'Review rejected. Feedback saved locally.':'Review rejected.');
         showReview(result);
         // Only check the local queue while this ticket awaits a result.
         if(queued&&(state===0||state===4)&&!document.hidden)timer=setTimeout(refresh,3000);
@@ -314,7 +423,7 @@
         showReview(null);
         add.textContent='Add to queue';
         add.disabled=false;
-        status.textContent='Local queue unavailable. Try again.';
+        setStatus('Local queue unavailable. Try again.',true);
         if(!document.hidden)timer=setTimeout(refresh,5000);
       }
     }
@@ -336,6 +445,6 @@
     if(document.hidden)clearTimeout(timer);
     else resume();
   });
-  chrome.storage.onChanged.addListener(()=>refreshTicket?.());
+  chrome.storage.onChanged.addListener(changes=>{if(changes.changed)refreshTicket?.();});
   sync();
 })();

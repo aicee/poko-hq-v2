@@ -94,11 +94,6 @@ try {
   assert.equal(detailsFor(ticket).feedback[0].draft,null);
   assert.throws(()=>set(0));
   assert.equal(run(['claim']).ticket,null);
-  function skipPending(){
-    const {batch,through,feedback}=run(['begin']);
-    run(['learn','--json'],JSON.stringify({batch,through,decisions:[{action:'skip',reviewIds:feedback.map(f=>f.reviewId)}]}));
-  }
-  skipPending();
   execute({type:'removeTicket',id:ticket,revision:status().revision});
   execute({type:'add',id:ticket});
   const forDraft=run(['claim']).ticket;
@@ -117,9 +112,14 @@ try {
   const info=detailsFor(ticket);
   assert.equal(info.issue,summary.issue);
   assert.equal(info.sentiment,summary.sentiment);
+  execute({type:'status',id:ticket,subject:'Original subject'});
   const inventory=execute({type:'list'}).rows.find(r=>r.id===ticket);
+  assert.equal(inventory.subject,'Original subject');
+  assert(!('subject' in status()));
   assert.equal(inventory.sentiment,summary.sentiment);
-  assert.deepEqual(Object.keys(inventory).sort(),['expires','id','revision','sentiment','state']);
+  assert.deepEqual(Object.keys(inventory).sort(),['expires','id','issue','revision','sentiment','state','subject']);
+  assert.equal(inventory.issue,summary.issue);
+  assert(!('issue' in status()));
   assert(!('sentiment' in status()));
   assert.equal(run(['show',ticket]).result.issue,summary.issue);
   assert.equal(run(['show',ticket]).result.sentiment,summary.sentiment);
@@ -148,15 +148,12 @@ try {
   assert.equal(details.draft,null);
   assert.equal(details.issue,summary.issue);
   assert.equal(details.sentiment,summary.sentiment);
-  assert.equal(details.feedback[0].outcome,'Pending');
+  assert.equal(details.feedback[0].outcome,'Saved');
   assert.equal(details.feedback[0].draft,draft);
   assert.equal(details.feedback[0].feedback,reject.feedback);
   assert.equal(execute({type:'feedback'}).entries[0].reviewId,request.reviewId);
   execute({type:'clear',revision:run(['list']).rows.map(r=>r.revision)});
   execute({type:'add',id:ticket});
-  assert.throws(()=>run(['claim']));
-  assert.equal(run(['begin']).feedback[0].draft,null);
-  skipPending();
   assert(!('revisionRequest' in run(['claim']).ticket));
   assert.equal(execute({type:'feedback'}).entries[0].feedback,reject.feedback);
   assert.equal(detailsFor(ticket).feedback[0].draft,null);
@@ -205,7 +202,6 @@ try {
   assert.throws(()=>execute({...complete,revision:'stale'}));
   execute(complete);
   assert.throws(()=>execute({...complete,revision:detailsFor(preserved).revision}));
-  skipPending();
   const fresh=run(['claim']).ticket;
   run(['ready',ticket,fresh.token,'--json'],JSON.stringify({...report,draft}));
   const rejectedId=bar().review.reviewId;
@@ -219,14 +215,14 @@ try {
   assert.equal(bar().revisionRequested,undefined);
   assert(!execute({type:'feedback'}).entries.some(entry=>entry.reviewId===rejectedId));
   assert.equal(detailsFor(ticket).feedback[0].feedback,noDraft.feedback);
-  assert.equal(run(['begin']).feedback.length,0);
+  assert(!('feedback' in run(['begin'])));
   assert.equal(bar().state,5);
   assert.equal(run(['show',ticket]).result.review,undefined);
   assert.throws(()=>execute({type:'completeTicket',id:ticket,revision:status().revision}));
   assert.equal(detailsFor(ticket).draft,null);
   assert.equal(detailsFor(ticket).reason,report.reason);
   assert.equal(run(['claim']).ticket,null);
-  console.log('PASS: completion guards, deleted feedback stays out of learning and rejected drafts stay blocked');
+  console.log('PASS: completion guards, deleted comments stay deleted and rejected drafts stay blocked');
   console.log('PASS: guarded single-ticket deletion keeps other rows and feedback and refuses stale revisions');
   console.log('PASS: scoped details, summary bounds, revision history, feedback paging and clear/re-add');
   console.log('PASS: correct review and ticket, stale inserts and rejections, historical feedback and clear/re-add isolation');
