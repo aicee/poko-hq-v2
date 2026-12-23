@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poko HQ · Queue</title><link rel="icon" type="image/png" sizes="16x16" href="icons/poko-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/poko-32.png"><link rel="stylesheet" href="queue.css"><link rel="stylesheet" href="details.css"><link rel="stylesheet" href="settings.css">
-<body><div class="app-shell"><aside class="sidebar">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poko HQ · Queue</title><link rel="icon" type="image/png" sizes="16x16" href="icons/poko-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/poko-32.png"><link rel="stylesheet" href="queue.css"><link rel="stylesheet" href="details.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="daybook.css">
+<body class="theme-pending"><div class="app-shell"><aside class="sidebar">
 <a class="brand" href="#overview"><span class="brand-icon">▣</span><span>poko<span class="brand-hq">HQ</span><small>PERSONAL DESKTOP</small></span></a>
 <div class="workspace"><span class="workspace-icon">P</span><div>My workspace<small>Local files</small></div><span class="local-dot"></span></div>
 <div class="nav-label">WORKSPACE</div><nav>
@@ -16,7 +16,7 @@
   <path fill="#536447" d="M4 1h2v4H4zM12 1h2v4h-2zM4 9h2v2H4zM8 9h2v2H8zM12 9h2v2h-2zM4 13h2v2H4zM8 13h2v2H8z"/>
   <path fill="#ba825e" d="M12 13h2v2h-2z"/>
 </svg><time></time></div>
-<div id="overview"><section class="office-window"><div class="window-bar"><span><span class="window-symbol">▧</span> poko-chan’s office</span><div class="window-controls"><button id="office-motion" aria-label="Pause office animation"><svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M3 3H6V13H3ZM10 3H13V13H10Z"/></svg></button><button id="fold" aria-label="Collapse office"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-minus" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button id="large" aria-label="Enlarge office"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg></button></div></div>
+<div id="overview"><section class="office-window"><div class="window-bar"><span><span class="window-symbol">▧</span> poko-chan’s office</span><span id="processing" role="status"></span><div class="window-controls"><button id="office-motion" aria-label="Pause office animation"><svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M3 3H6V13H3ZM10 3H13V13H10Z"/></svg></button><button id="fold" aria-label="Collapse office"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-minus" aria-hidden="true"><path d="M5 12h14"></path><path class="vertical" d="M12 5v14"></path></svg></button><button id="large" aria-label="Enlarge office"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg></button></div></div>
 <div class="office-interior"><div class="office-scene"><canvas class="office" width="320" height="112" role="img" aria-label="Poko-chan at the computer in a sunlit pixel office with a brown dog. They take a walk, play fetch and visit the window."></canvas><div class="office-caption"><span class="status-dot"></span> Ready when you are</div></div>
 <div class="greeting">
   <h1><span id="salutation"></span> <strong></strong></h1>
@@ -36,14 +36,23 @@
 </div></div></section></div>
 <section id="inbox"><div class="section-heading"><h2><span id="heading">Inbox</span><span class="count-badge" data-count="all">0</span></h2><span class="muted small"><span class="tiny-dot"></span> Saved on this device</span><button class="button button-primary" type="button" id="see-all">See all tickets <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M2 8h12M9 3l5 5-5 5"/></svg></button></div>
 <div class="table-card"><div class="table-toolbar" hidden><div class="tabs"><button data-filter="all">All tickets</button><button data-filter="0">Queued</button><button data-filter="4">Processing</button><button data-filter="1">Ready for review</button><button data-filter="3">Completed</button><button data-filter="5">Rejected</button></div><label class="search"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="search" placeholder="Search tickets…" aria-label="Search tickets"></label></div>
-<div class="row head"><span>TICKET ID</span><span class="sentiment-heading">SENTIMENT</span><span>STATUS</span><span></span></div><ol id="queue"></ol><p id="status" role="status"></p>
+<div class="row head"><span>TITLE</span><span class="sentiment-heading">SENTIMENT</span><span>STATUS</span><span></span></div><ol id="queue"></ol><p id="status" role="status"></p>
 <div class="table-footer"><span id="summary"></span><button id="refresh">Refresh</button><button id="clear" disabled>Clear queue</button></div></div></section>
 <section id="history" hidden>
-  <div class="section-heading"><h2>Feedback History</h2></div>
+  <div class="section-heading"><h2>Feedback History<span class="count-badge" hidden></span></h2></div>
   <div class="table-card">
+    <div class="table-toolbar">
+      <div class="tabs" role="group" aria-label="Filter feedback by outcome">
+        <button aria-pressed="true" class="selected">All feedbacks</button>
+        <button aria-pressed="false">Learned</button>
+        <button aria-pressed="false">Not recorded</button>
+      </div>
+      <label class="search"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="search" placeholder="Search feedback or ticket ID…" aria-label="Search feedback or ticket ID"></label>
+    </div>
     <div class="row head"><span>FEEDBACK</span><span>OUTCOME</span><span>DATE CREATED</span><span>TICKET ID</span><span></span></div>
     <ol id="feedback-list"></ol>
     <p role="status" hidden></p>
+    <div class="table-footer"><span id="feedback-summary"></span><button id="refresh-feedback">Refresh</button></div>
   </div>
 </section>
 <section id="settings" hidden aria-labelledby="settings-title">
@@ -51,24 +60,29 @@
     <h2 id="settings-title">Settings</h2>
     <span class="small muted"><span class="tiny-dot"></span> Saved on this device</span>
   </div>
+  <fieldset id="appearance">
+    <legend>Appearance</legend>
+    <div class="theme-options">
+      <label><input type="radio" name="theme" value="desktop" checked>Desktop
+        <span aria-hidden="true"><canvas width="320" height="112"></canvas></span>
+      </label>
+      <label><input type="radio" name="theme" value="daybook">Daybook
+        <span aria-hidden="true"><canvas width="320" height="112"></canvas></span>
+      </label>
+    </div>
+    <p role="status" id="theme-message"></p>
+  </fieldset>
   <div class="book-layout">
     <section class="book-card table-card" aria-label="Drafting playbook">
       <div class="window-bar">
         <span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 2h10v12H3zm3 0v12m2-9h3m-3 3h3"/></svg> PLAYBOOK.md</span>
         <span id="book-count"></span>
       </div>
-      <div class="book-body">
+      <section class="book-body" aria-label="Playbook rules">
         <section class="book-standing" id="book-standing" hidden aria-labelledby="book-standing-title">
-          <div class="book-header">
-            <h3 id="book-standing-title"></h3>
-            <span class="status-badge">Most of the time</span>
-          </div>
+          <h4 id="book-standing-title"></h4>
           <ol id="book-steps"></ol>
         </section>
-        <div class="book-header">
-          <h3 id="rules-title">Playbook rules</h3>
-          <button type="button" id="book-edit" class="button button-outline button-sm" disabled>Edit rules</button>
-        </div>
         <div id="book-preview">
           <div id="book-empty" hidden>
             <svg width="104" height="74" viewBox="0 0 52 37" shape-rendering="crispEdges" aria-hidden="true">
@@ -82,43 +96,34 @@
               <path fill="#bb8057" d="M34 10h4v9h-1v-1h-2v1h-1z"/>
               <path fill="#788c5c" d="M25 6h2v5h-2zM20 3h4v1h2v4h-3V7h-2V6h-1zm7 1h1V3h2V2h3v3h-1v1h-2v1h-3z"/>
             </svg>
-            <h4>No saved rules yet</h4>
-            <p>Add approved preferences for future drafts.</p>
+            <h4>No additional rules yet</h4>
+            <p>Add general guidance in PLAYBOOK.md.</p>
           </div>
-          <ol id="book-rules"></ol>
+          <h4 id="book-saved-title" hidden>Saved rules</h4>
+          <ol id="book-rules" aria-labelledby="book-saved-title"></ol>
           <section id="book-suggestions" aria-labelledby="suggestions-title" hidden>
             <h4 id="suggestions-title">Suggested from feedback</h4>
             <p>These suggestions need your approval before Poko-chan uses them.</p>
-            <p id="book-awaiting" role="status" hidden></p>
             <div id="book-proposals"></div>
             <p id="book-more" hidden></p>
           </section>
           <p id="book-unavailable" hidden></p>
         </div>
-        <form id="book-form" hidden>
-          <label for="book-editor">Separate rules with --- on its own line</label>
-          <textarea id="book-editor" rows="7" maxlength="12000" spellcheck="false" autocomplete="off" aria-describedby="book-help"></textarea>
-          <p id="book-help">Use blank lines for paragraphs within a rule. Start a section with ### followed by a space and its title. Leave out ticket text, personal details and secrets.</p>
-          <div class="book-actions">
-            <button type="submit" id="book-save" class="button button-primary">Approve &amp; save</button>
-            <button type="button" id="book-cancel" class="button button-outline">Cancel</button>
-          </div>
-        </form>
         <p id="book-message" role="status"></p>
-      </div>
+      </section>
       <div class="book-path" id="book-path">PLAYBOOK.md beside AGENTS.md</div>
     </section>
     <section class="book-options table-card" aria-labelledby="use-title">
-      <div class="book-header"><h3 id="use-title">How Poko-chan learns</h3><span id="book-state" class="status-badge" role="status">Loading…</span></div>
+      <div class="book-header"><h3 id="use-title">How guidance works</h3><span id="book-state" class="status-badge" role="status">Loading…</span></div>
       <p id="book-next">Every review uses the latest Playbook.</p>
-      <p class="book-note"><strong>Before each queue run</strong><br>Poko-chan reviews pending feedback together and adds or refines reusable guidance. Rejected tickets stay rejected.</p>
-      <p class="book-note"><strong>When you decide</strong><br>Ambiguous lessons, conflicts and previously removed rules wait for approval. Other tickets can proceed.</p>
+      <p class="book-note"><strong>Manual updates</strong><br>Edit PLAYBOOK.md or ask Codex to update it. Queue runs use approved guidance and never turn feedback into rules automatically.</p>
+      <p class="book-note"><strong>Ticket procedures</strong><br>Poko uses a matching support runbook when available. Rejected reviews stay rejected.</p>
       <p class="book-note">Open <a href="#feedback">Feedback History</a> and select Learned to see the lesson saved for a comment.</p>
     </section>
   </div>
 </section>
 </main></div></div>
-<dialog id="ticket-details" aria-labelledby="details-title detail-id">
+<dialog id="ticket-details" aria-labelledby="details-title detail-subject">
   <div class="detail-window">
     <header class="detail-titlebar">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" shape-rendering="crispEdges"><rect x="1" y="1" width="16" height="16" rx="2" fill="#bac9a4" stroke="#728462"/><path fill="#536840" d="M4 4h10v10H4z"/><path fill="#e4ecd4" d="M5 5h8v8H5z"/><path fill="#697e54" d="M6 6h6v6H6z"/></svg>
@@ -129,7 +134,7 @@
     </header>
     <div class="detail-scroll">
       <div class="detail-identity">
-        <div><div class="detail-label">Ticket ID</div><div id="detail-id"></div></div>
+        <div><div class="detail-label">Ticket title</div><div id="detail-subject"></div></div>
         <span id="detail-state" class="status-badge"></span>
       </div>
       <p id="detail-notice" role="status"></p>
@@ -184,4 +189,4 @@
     </div>
   </div>
 </dialog>
-<script src="details.js"></script><script type="module" src="office.js"></script><script src="settings.js"></script><script src="queue.js"></script></body></html>
+<script src="theme.js"></script><script src="details.js"></script><script type="module" src="office.js"></script><script type="module" src="preview.js"></script><script src="settings.js"></script><script src="queue.js"></script></body></html>

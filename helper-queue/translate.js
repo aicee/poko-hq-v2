@@ -26,7 +26,7 @@ globalThis.pokoTranslation=(()=>{
     .draft-heading .translate{box-sizing:border-box;flex:none;display:inline-grid;place-items:center;
       width:27px;height:27px;min-height:0;padding:0;border:1px solid #a5b18e;border-radius:4px;
       color:#4b633c;background:#eef2e1;box-shadow:1px 1px 0 #d1d7bd}
-    .draft-heading .translate:enabled:hover{background:#dce7cb;color:#35492b}
+    @media (hover:hover) and (pointer:fine) { .draft-heading .translate:enabled:hover{background:#dce7cb;color:#35492b} }
     .draft-heading .translate:enabled:active{box-shadow:none;transform:translate(1px,1px)}
   `;
   function heading(label,draft,verify,notify){

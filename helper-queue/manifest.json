@@ -11,7 +11,8 @@
     "service_worker": "worker.js"
   },
   "action": {
-    "default_title": "Open Helper queue",
+    "default_title": "Poko HQ",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/poko-16.png",
       "19": "icons/poko-19.png",
@@ -32,6 +33,7 @@
         "ticket.js",
         "reply.js",
         "translate.js",
+        "theme.js",
         "content.js"
       ],
       "run_at": "document_idle"

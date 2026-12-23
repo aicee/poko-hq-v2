@@ -1,0 +1,212 @@
+.theme-pending { visibility:hidden; }
+#processing,#fold[aria-expanded=true] .vertical { display:none; }
+body.daybook {
+  --page-width:1380px;
+  --gutter:30px;
+  --radius:12px;
+  --cream:#faf7ef;
+  --paper:#fffdf6;
+  --sage:#e6ebd9;
+  --line:#d6d1bf;
+  --muted:#675f55;
+}
+.daybook .app-shell { display:block; }
+.daybook .sidebar {
+  position:static;
+  width:auto;
+  height:auto;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:14px max(var(--gutter),calc((100% - var(--page-width))/2 + var(--gutter)));
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--line);
+}
+.daybook .sidebar .brand,.daybook .nav-item { margin:0; }
+.daybook .brand small,.daybook .sidebar-bottom,.daybook .workspace,.daybook .nav-label,
+.daybook .topbar,.daybook .section-heading>.small,.daybook .office-caption { display:none; }
+.daybook .sidebar nav { display:flex; flex-wrap:wrap; gap:5px; width:auto; }
+.daybook .nav-item { width:auto; min-height:44px; font-weight:550; color:#505c45; border-radius:8px; }
+.daybook .nav-item.active { background:var(--sage); box-shadow:none; border-color:transparent; }
+.daybook .main-shell { margin:0; }
+.daybook:has(#overview:not([hidden]) .office-window:not(.large)) { --page-width:1040px; }
+.daybook main { max-width:var(--page-width); padding-inline:var(--gutter); }
+@media(min-width:1450px){ body.daybook { --gutter:40px; } }
+@media(max-width:950px){ body.daybook { --gutter:16px; } }
+.daybook main:has(#overview:not([hidden])) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+}
+
+.daybook #overview { display:contents; }
+.daybook .page-heading { grid-column:2; grid-row:1; margin-bottom:20px; }
+.daybook .page-heading time { font-size:13px; font-weight:500; }
+.daybook .greeting {
+  grid-area:1/1;
+  container-type:normal;
+  background:none;
+  flex-direction:row-reverse;
+  justify-content:flex-end;
+  gap:8px;
+  margin:6px 0 20px;
+  padding:0;
+  min-height:0;
+  border:0;
+}
+.daybook .greeting h1 { width:auto; text-align:left; font-size:clamp(24px,3vw,40px); overflow-wrap:anywhere; }
+.daybook .greeting strong { display:inline; font-size:inherit; }
+.daybook .greeting .sky { width:98px; display:block; }
+.daybook .office-window,.daybook #overview .tabs,.daybook #inbox { grid-column:1/-1; min-width:0; }
+.daybook .office-window,.daybook .table-card { border-radius:var(--radius); box-shadow:none; }
+.daybook .window-bar { background:var(--sage); color:#44583a; }
+.daybook .office-window { position:relative; }
+.daybook .office-window .window-bar { display:contents; }
+.daybook .office-window .window-bar > span:first-child { display:none; }
+.daybook .window-controls,.daybook #processing:not(:empty) {
+  position:absolute;
+  z-index:1;
+  background:var(--paper);
+  border-radius:10px;
+}
+.daybook .window-controls { top:12px; right:12px; gap:0; background:transparent; }
+.daybook .office-window:has(.office-interior[hidden]) {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  border:0;
+  background:none;
+}
+.daybook .office-window:has(.office-interior[hidden]) :is(.window-controls,#processing) {
+  position:static;
+  box-shadow:none;
+}
+.daybook #office-motion,.daybook #large { display:none; }
+.daybook #fold { display:inline-flex; align-items:center; justify-content:center; border-radius:inherit; }
+.daybook #fold[aria-expanded=true] {
+  position:relative;
+  width:22px;
+  height:22px;
+  padding:0;
+  border:1px solid #a5b08f;
+  border-radius:50%;
+  color:#44583a;
+  background:var(--sage);
+}
+.daybook #fold[aria-expanded=true]::before { content:""; position:absolute; inset:-12px; }
+.daybook #fold[aria-expanded=true] svg { width:16px; height:16px; stroke-width:2.5; }
+.daybook #fold[aria-expanded=false] { width:auto; padding-inline:14px; background:var(--paper); }
+.daybook #fold[aria-expanded=false]::after { content:"Show office"; margin-left:6px; }
+.daybook .window-controls button,.daybook .detail-close { width:44px; height:44px; text-align:center; }
+.daybook .window-controls svg { width:15px; height:15px; vertical-align:middle; }
+.daybook #processing:not(:empty) { display:block; bottom:10px; left:10px; padding:8px 12px; font-weight:600; box-shadow:0 1px 5px #343c2933; }
+.daybook .tabs button { color:#505c45; font-size:13px; min-height:44px; transition:none; }
+.daybook .tabs button,.daybook .tabs button.selected { font-weight:550; }
+.daybook .nav-count,.daybook .count-badge { text-align:center; min-width:4ch; }
+.daybook .table-toolbar { background:var(--sage); border:0; border-radius:var(--radius); padding:8px; }
+.daybook .search { min-height:44px; }
+.daybook .search input { font-size:14px; width:220px; }
+@media(pointer:coarse){ .daybook .search input { font-size:16px; } }
+.daybook input::placeholder,.daybook textarea::placeholder { color:#696654; }
+.daybook .search:focus-within { outline:2px solid #526943; }
+.daybook .button,.daybook #see-all,.daybook .table-footer button,.daybook .feedback-text,
+.daybook button.outcome,.daybook #detail-more,.daybook .feedback-actions button { min-height:44px; }
+.daybook .feedback-actions button { margin-block:-8px; }
+.daybook #history .outcome { align-self:center; }
+.daybook .table-footer { background:transparent; padding-block:4px; font-size:12px; color:var(--muted); }
+.daybook .office-interior { display:block; }
+.daybook .office-scene { border:0; }
+.daybook #overview .tabs {
+  justify-content:center;
+  gap:6px;
+  border-bottom:1px solid var(--line);
+  padding-top:6px;
+  margin-bottom:20px;
+}
+.daybook #overview .tabs button {
+  color:var(--muted);
+  border:0;
+  border-radius:0;
+  padding:0 12px;
+}
+.daybook #overview .tabs button::before { content:attr(data-total); display:inline-block; min-width:2ch; text-align:right; margin-right:6px; font:600 16px var(--mono); }
+.daybook #overview .tabs .selected { color:#405431; box-shadow:inset 0 -3px #667954; background:transparent; }
+.daybook .button,.daybook .tabs button { box-shadow:none; border-radius:22px; }
+.daybook .button-primary { background:#526943; border-color:#526943; }
+@media (hover:hover) and (pointer:fine) { .daybook .button-primary:hover{ background:#405431; color:white; } }
+.daybook #see-all { background:none; border:none; color:#506240; }
+@media (hover:hover) and (pointer:fine) { .daybook #see-all:hover{ text-decoration:underline; } }
+.daybook #inbox .table-card,.daybook #history .table-card { background:transparent; border:none; border-radius:0; }
+.daybook .row.head { background:transparent; color:var(--muted); padding-block:10px; }
+.daybook #inbox .row,.daybook #history .row { padding-inline:12px; }
+.daybook #queue .ticket-details-trigger {
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  gap:5px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+  overflow-wrap:anywhere;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.35;
+}
+.daybook .ticket-details-trigger strong { font:inherit; color:#405431; text-decoration:underline dotted #8c9879; text-underline-offset:3px; }
+.daybook .ticket-details-trigger:focus-visible strong { text-decoration-style:solid; }
+.daybook #queue .open-ticket,.daybook #feedback-list .open-ticket { font-size:12px; font-weight:500; padding-inline:10px; }
+.daybook .ticket-details-trigger::after { display:none; }
+.daybook .open-ticket { background:none; color:#4b643c; border:1px solid #9da98c; }
+@media (hover:hover) and (pointer:fine) { .daybook .open-ticket:hover{ background:var(--sage); } }
+.daybook #ticket-details { border:0; border-radius:var(--radius); box-shadow:0 16px 50px #2d291c20; }
+.daybook .detail-titlebar { background:var(--sage); padding:6px 12px 6px 24px; }
+.daybook .detail-titlebar h2,.daybook .book-header h3,.daybook #appearance legend { font-size:17px; }
+.daybook .detail-footer { background:var(--cream); }
+.daybook #detail-delete,.daybook #detail-remove { box-shadow:none; }
+@media(min-width:701px){ .daybook .detail-columns { grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:26px; } }
+.daybook .detail-columns section { border:0; border-radius:0; background:transparent; padding:0; box-shadow:none; }
+.daybook .detail-columns section+section { border-top:1px solid var(--line); padding-top:16px; }
+.daybook .detail-columns .detail-draft { background:var(--paper); padding:18px; border-radius:var(--radius); }
+.daybook #ticket-details #detail-draft { font-size:16px; line-height:1.55; }
+.daybook #ticket-details p { font-size:14px; }
+.daybook .detail-columns h3 { font-size:14px; color:#465a39; }
+.daybook .detail-draft h3 { font-size:16px; }
+.daybook #detail-feedback article:first-child .feedback-actions button { top:12px; right:0; }
+.daybook .detail-identity { padding-bottom:16px; border-bottom:1px solid var(--line); }
+.daybook #settings-title { font-size:24px; letter-spacing:-.01em; }
+.daybook #appearance { margin-bottom:36px; }
+.daybook .theme-options { gap:20px; }
+.daybook .theme-options label { border-radius:var(--radius); background:var(--paper); font-size:14px; }
+.daybook .theme-options label:has(:checked) { background:#eff3e5; }
+.daybook #settings .book-card { border-color:var(--line); background:var(--paper); }
+.daybook #settings .book-options { background:transparent; border:0; padding:14px 8px; }
+.daybook #settings .book-note { border:0; padding:14px; border-radius:var(--radius); }
+.daybook .book-layout { gap:28px; }
+.daybook .book-body { padding:24px; }
+.daybook #book-steps,.daybook .book-options p { font-size:14px; }
+.daybook .book-card .window-bar { height:44px; font-size:12px; }
+.daybook:has(> #process) { width:260px; padding:18px; gap:12px; }
+.daybook #process,.daybook #open { font-size:14px; }
+@media (hover:hover) and (pointer:fine){
+  .daybook .ticket-details-trigger:hover strong { text-decoration-style:solid; }
+  .daybook #fold[aria-expanded]:hover { background:#d6dfc6; }
+}
+.daybook .search,.daybook textarea,.daybook select { border-radius:8px; box-shadow:none; }
+@media(min-width:701px){
+  .daybook #inbox .row { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 145px 132px; }
+}
+@media(max-width:800px){
+  .daybook .sidebar { padding:12px; }
+  .daybook .sidebar nav { gap:0; }
+  .daybook main:has(#overview:not([hidden])) { display:block; }
+  .daybook .page-heading { margin-bottom:12px; }
+  .daybook .greeting .sky { width:68px; }
+  .daybook #overview .tabs { justify-content:flex-start; gap:0; }
+  .daybook #overview .tabs button { padding-inline:8px; font-size:12px; }
+  .daybook #overview .tabs button::before { font-size:14px; }
+}
+
+@media(max-width:700px){ .daybook #queue .open-ticket span { display:none; } }

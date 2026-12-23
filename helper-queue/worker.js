@@ -1,7 +1,6 @@
 importScripts('ticket.js');
 const queueURL = chrome.runtime.getURL('queue.html');
 const openQueue = () => chrome.tabs.create({url:queueURL});
-chrome.action.onClicked.addListener(openQueue);
 async function native(request){
   const result=await chrome.runtime.sendNativeMessage('org.poko.queue',request);
   if(!result?.ok)throw Error('Local queue unavailable');
@@ -13,7 +12,7 @@ async function handle(message,sender){
   const id=pokoTicket(sender.tab?.url);
   const type=message.type;
   if(dashboard){
-    if(!['list','clear','removeTicket','completeTicket','removeFeedback','feedback','details','profile','playbook','savePlaybook','decideSuggestion'].includes(type))throw Error();
+    if(!['list','clear','removeTicket','completeTicket','removeFeedback','feedback','details','profile','playbook','decideSuggestion'].includes(type))throw Error();
   }else{
     if(!id||sender.frameId!==0||message.id!==id||!['add','status','open','authorizeInsert','reject','completeTicket'].includes(type))throw Error();
     if(type==='open'){await openQueue();return {ok:true};}
@@ -26,6 +25,7 @@ async function handle(message,sender){
     initialized=true;
   }
   const request={type,id};
+  if(type==='add'||type==='status')request.subject=message.subject;
   if(type==='completeTicket')request.revision=message.revision;
   if(['authorizeInsert','reject'].includes(type)){
     request.revision=message.revision;

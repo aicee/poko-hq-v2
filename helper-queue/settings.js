@@ -1,20 +1,15 @@
 // Only the HQ Settings page requests the private file. No rule text goes into extension storage.
 function createPlaybookSettings(){
   const el=name=>document.getElementById('book-'+name);
-  const edit=el('edit'),form=el('form'),editor=el('editor');
-  let current=null,editingVersion=null,busy=false,request=0;
-  const editing=()=>editingVersion!==null;
+  let current=null,busy=false,request=0;
   function message(text,saved=false){
     el('message').classList.toggle('saved',saved);
     el('message').textContent=text;
   }
   const decisions={add:'Add to playbook',keep:'Keep existing',replace:'Replace existing',dismiss:'Dismiss'};
   function showSuggestions(items){
-    const {awaiting=0,moreSuggestions=0}=current||{};
-    el('suggestions').hidden=!items.length&&!awaiting;
-    el('awaiting').hidden=!awaiting;
-    el('awaiting').textContent=awaiting===1?'Poko-chan will check one comment for reusable guidance on the next queue run.':
-      awaiting+' comments are waiting for Poko-chan to review on the next queue run.';
+    const {moreSuggestions=0}=current||{};
+    el('suggestions').hidden=!items.length;
     el('more').hidden=!moreSuggestions;
     el('more').textContent=moreSuggestions+' more to review after these.';
     el('proposals').replaceChildren(...items.map(({key,wording,conflicts=[],stale,duplicate,section})=>{
@@ -53,31 +48,24 @@ function createPlaybookSettings(){
   }
   function controls(){
     const {book}=current||{};
-    const editingNow=editing();
-    for(const button of el('proposals').querySelectorAll('button'))button.disabled=busy||!book||editingNow;
-    edit.hidden=editingNow;
-    edit.disabled=busy||!book;
-    form.hidden=!editingNow;
-    el('preview').hidden=editingNow;
-    el('save').disabled=busy||!book||editingVersion!==book.version;
-    editor.readOnly=busy;
-    el('cancel').disabled=busy;
+    for(const button of el('proposals').querySelectorAll('button'))button.disabled=busy||!book;
   }
   function render(){
     const {book,standingRule}=current||{};
     el('path').textContent=current?.path||'PLAYBOOK.md beside AGENTS.md';
     el('standing').hidden=!standingRule;
     if(standingRule){
-      el('standing-title').textContent=standingRule.title;
+      el('standing-title').textContent=standingRule.title.replace(/^1\.\s+/,'');
       el('steps').replaceChildren(...standingRule.steps.map(step=>{
         const item=document.createElement('li');
-        item.textContent=step;
+        item.textContent=step.replace(/^1\.\d+\s+/,'');
         return item;
       }));
     }
     const rules=book?.rules||[];
     const count=rules.filter(line=>!line.startsWith('### ')).length;
     el('count').textContent=book?'1 standing · '+count+' saved':'';
+    el('saved-title').hidden=!count;
     el('empty').hidden=!book||!!rules.length;
     el('unavailable').hidden=!!book;
     el('unavailable').textContent=!current?'Check the local bridge and reload HQ.':
@@ -105,7 +93,6 @@ function createPlaybookSettings(){
     showSuggestions(current?.suggestions||[]);
     el('state').textContent=book?'Always applied':'Paused';
     el('state').dataset.active=String(!!book);
-    if(editing()&&book&&book.version!==editingVersion)message('The saved file changed. Copy any unsaved edits, then cancel and reopen the editor.');
     controls();
   }
   async function sync(change){
@@ -123,11 +110,6 @@ function createPlaybookSettings(){
         const confirmations={add:'Rule added to your playbook.',replace:'Existing wording replaced.',keep:'Existing wording kept.',dismiss:'Suggestion dismissed.'};
         message(confirmations[change.action],true);
       }
-      else if(change?.type==='savePlaybook'){
-        editingVersion=null;
-        editor.value='';
-        message('Playbook rules saved on this Mac.',true);
-      }
       if(!change&&!unchanged&&el('message').classList.contains('saved'))message('');
       if(change||!unchanged)render();
     }catch{
@@ -139,22 +121,6 @@ function createPlaybookSettings(){
       if(change){busy=false;controls();}
     }
   }
-  edit.onclick=()=>{
-    editingVersion=current.book.version;
-    editor.value=current.book.text;
-    message('');controls();editor.focus();
-  };
-  el('cancel').onclick=()=>{
-    editingVersion=null;editor.value='';message('');controls();edit.focus();
-  };
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    if(el('save').disabled)return;
-    const hasRule=editor.value.split('\n').some(line=>line.trim()&&line.trim()!=='---'&&!line.trim().startsWith('### '));
-    if(!hasRule&&current.book.rules.length&&!confirm('Remove all approved playbook rules?'))return;
-    await sync({type:'savePlaybook',text:editor.value,version:editingVersion});
-    if(!editing())edit.focus();
-  };
   const refresh=()=>{if(!document.hidden&&!document.getElementById('settings').hidden)sync();};
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('focus',refresh);

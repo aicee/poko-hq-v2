@@ -1,3 +1,4 @@
+import {DatabaseSync} from 'node:sqlite';
 import {checkSettings} from './helper-settings.mjs';
 import { chromium } from 'playwright';
 import {mkdtemp,readFile,writeFile,cp,mkdir,rm} from 'node:fs/promises';
@@ -19,7 +20,7 @@ const cli=(args,input='')=>JSON.parse(execFileSync(process.execPath,[path.join(r
 const folder=path.join(temp,'profile','NativeMessagingHosts');
 const host=path.join(temp,'host.mjs');
 // The native host reads the greeting beside its module, independently of POKO_TEST_DIR.
-for(const name of ['native','store','playbook','learning']){
+for(const name of ['native','events','store','playbook','learning']){
   await cp(path.join(root,'bridge',name+'.mjs'),path.join(temp,name+'.mjs'));
 }
 await cp(path.join(root,'bridge/playbook-template.md'),path.join(temp,'playbook-template.md'));
@@ -90,17 +91,78 @@ try {
   await page.setViewportSize({width:1280,height:720});
   passed.push('Compact bar drags, minimizes and stays reachable after resizing');
   assert.deepEqual(ticketIds(),[]);passed.push('Ticket selection does not enqueue');
+  await page.evaluate(()=>{
+    document.title='Re: Missing parcel - customer@example.test';
+    const header=document.createElement('header');
+    header.dataset.testid='conversation-header';
+    header.innerHTML='<h2>Re: Missing…</h2><div>Shipping</div>';
+    document.body.prepend(header);
+  });
   await page.getByRole('button',{name:'Add to queue',exact:true}).click();
   await page.getByRole('button',{name:'Queued ✓',exact:true}).waitFor();passed.push('Deliberate Add shows Queued');
   await bar.screenshot({path:path.join(root,'test-output/helper-queued.png')});
   const queueOpened=context.waitForEvent('page');
   await page.getByRole('button',{name:'View HQ',exact:true}).click();
   const queue=await queueOpened; await queue.waitForLoadState();
-  await queue.getByText('FICTION-101',{exact:true}).waitFor();passed.push('View HQ opens local queue with identifier');
+  await queue.getByText('Re: Missing parcel',{exact:true}).waitFor();passed.push('View HQ opens local queue with Helper subject');
+  const popup=await context.newPage();
+  popup.setDefaultTimeout(5000);
+  await popup.goto(await worker.evaluate(()=>chrome.action.getPopup({})));
+  const theme=async name=>{
+    await queue.getByRole('link',{name:'Settings'}).click();
+    await queue.getByRole('radio',{name,exact:true}).check();
+    await queue.waitForFunction(daybook=>document.body.classList.contains('daybook')===daybook,name==='Daybook');
+  };
+  assert.equal(await queue.locator('body.daybook').count(),0);
+  await theme('Daybook');
+  await popup.locator('body.daybook').waitFor();
+  await page.locator('#poko-hq-v2-bar[data-daybook]').waitFor();
+  await queue.reload();
+  await queue.locator('body.daybook').waitFor();
+  await queue.locator('#book-state').filter({hasText:'Always applied'}).waitFor();
+  await queue.screenshot({path:path.join(root,'test-output/daybook-settings.png')});
+  await popup.locator('body').screenshot({path:path.join(root,'test-output/daybook-popup.png')});
+  await queue.getByRole('link',{name:'Overview'}).click();
+  await queue.locator('#overview .tabs').waitFor();
+  assert.equal(await queue.locator('.ticket-details-trigger').innerText(),'Re: Missing parcel');
+  const office=queue.locator('.office-window');
+  assert(await office.locator('.window-bar > span:first-child').isHidden());
+  assert(await office.evaluate(el=>el.querySelector('canvas').getBoundingClientRect().top===el.getBoundingClientRect().top+el.clientTop));
+  await queue.mouse.move(0,0);
+  const controls=office.locator('.window-controls');
+  assert.equal(await controls.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await office.hover();
+  assert.equal(await controls.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await queue.mouse.move(0,0);
+  assert(await queue.locator('#office-motion').isHidden());
+  assert(await queue.locator('#large').isHidden());
+  await queue.locator('#fold').focus();
+  assert.equal(await controls.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await queue.locator('#fold').click();
+  await queue.waitForFunction(async()=> (await chrome.storage.local.get('officeFolded')).officeFolded);
+  await queue.reload();
+  await queue.locator('body.daybook #fold[aria-expanded=false]').waitFor();
+  assert(await queue.locator('.office').isHidden());
+  await queue.locator('#fold').click();
+  assert(await queue.locator('.office').isVisible());
+  await theme('Desktop');
+  await popup.locator('body.daybook').waitFor({state:'detached'});
+  await page.locator('#poko-hq-v2-bar:not([data-daybook])').waitFor();
+  await queue.getByRole('link',{name:'Overview'}).click();
+  passed.push('Appearance persists and updates HQ, popup and Helper together');
+  const processQueue=popup.getByRole('button',{name:'Process Queue'});
+  await processQueue.click();
+  await popup.getByRole('status').filter({hasText:'Connect your Dot'}).waitFor();
+  await popup.locator('#process:enabled').waitFor();
+  const pages=context.pages().length;
+  await Promise.all([popup.waitForEvent('close'),popup.getByRole('button',{name:'Open HQ'}).click()]);
+  assert.equal(context.pages().length,pages-1);
+  passed.push('Process Queue reaches the bridge, allows retry without a subscription and reuses HQ');
+  await page.locator('[data-testid="conversation-header"]').evaluate(header=>header.remove());
   await page.getByRole('button',{name:'Assigned 202',exact:true}).click();
   await page.getByRole('button',{name:'Add to queue',exact:true}).click();
   await page.getByRole('button',{name:'Queued ✓',exact:true}).waitFor();
-  await queue.getByText('FICTION-202',{exact:true}).waitFor();passed.push('SPA switching targets new ticket and queue updates');
+  await queue.getByText('Billing question',{exact:true}).waitFor();passed.push('SPA switching targets new ticket and queue updates');
   await page.getByRole('button',{name:'Ticket 101',exact:true}).click();
   await page.waitForTimeout(400);
   assert.equal(await page.getByRole('button',{name:'Queued ✓',exact:true}).isDisabled(),true);
@@ -115,14 +177,16 @@ try {
   await page.getByRole('button',{name:'Retry add',exact:true}).waitFor();
   assert.equal((ticketIds()).length,2);
   await worker.evaluate(()=>{chrome.runtime.sendNativeMessage=globalThis.originalSet;});
+  await page.evaluate(()=>{document.title='Re: Missing parcel - another@example.test';});
   await page.getByRole('button',{name:'Retry add',exact:true}).click();
   await page.getByRole('button',{name:'Queued ✓',exact:true}).waitFor();passed.push('Storage failure shows retry; retry succeeds without false success');
+  await queue.locator('[data-id="FICTION-FAIL"].ticket-details-trigger').filter({hasText:'Re: Missing parcel'}).waitFor({timeout:6000});
   await page.reload();await page.getByRole('button',{name:'Queued ✓',exact:true}).waitFor();passed.push('Queue persists through reload');
   await page.getByRole('button',{name:'Inbox',exact:true}).click();
   await page.locator('#poko-hq-v2-bar').waitFor({state:'detached'});passed.push('Bar removed when ticket closes');
   await checkExcludedRoutes(page,fixtureOrigin,passed);
   await mkdir(path.join(root,'test-output'),{recursive:true});
-  assert.equal(await queue.locator('input[type=file],textarea:not(#book-editor)').count(),0);
+  assert.equal(await queue.locator('input[type=file],textarea').count(),0);
   assert.equal(await bar.locator('textarea').count(),0);
   assert.equal((await queue.evaluate(()=>chrome.runtime.sendMessage({type:'importReview'}))).ok,false);
   assert.deepEqual({ticketIds:ticketIds()},{ticketIds:['FICTION-101','FICTION-202','FICTION-FAIL']});
@@ -135,7 +199,7 @@ try {
   passed.push('v1 ID length boundaries');
   assert.equal(await queue.getByRole('link',{name:'Settings'}).count(),1);
   assert.equal(await queue.locator('#heading').innerText(),'Inbox');
-  assert.deepEqual(await queue.locator('#inbox .head span').allTextContents(),['TICKET ID','SENTIMENT','STATUS','']);
+  assert.deepEqual(await queue.locator('#inbox .head span').allTextContents(),['TITLE','SENTIMENT','STATUS','']);
   const sentiments=()=>queue.locator('#queue .sentiment').allTextContents();
   assert.deepEqual(await sentiments(),['—','—','—']);
   assert.equal(await queue.getByText('On your desk',{exact:true}).count(),0);
@@ -143,12 +207,12 @@ try {
   assert.equal(await queue.getByRole('button',{name:'Add Tickets'}).count(),0);
   assert.equal(await queue.getByRole('heading',{name:'Poko HQ'}).count(),0);
   assert.equal(await queue.getByRole('searchbox').isVisible(),false);
-  assert.equal(await queue.locator('.tabs').isVisible(),false);
+  assert.equal(await queue.locator('#inbox .tabs').isVisible(),false);
   assert.equal(await queue.locator('#queue select').count(),0);
   assert.deepEqual(await queue.locator('#queue .status-badge').allTextContents(),Array(3).fill('Queued'));
   const details=queue.locator('#ticket-details');
   const field=name=>details.locator('#detail-'+name);
-  const trigger=id=>queue.getByRole('button',{name:'Ticket details for '+id,exact:true});
+  const trigger=id=>queue.locator('.ticket-details-trigger:visible[data-id="'+id+'"]');
   const inspect=async(id,keyboard=false)=>{
     const button=trigger(id);
     if(keyboard)await button.press('Enter');
@@ -157,7 +221,7 @@ try {
       await button.click({position:{x:box.width-12,y:box.height/2}});
     }
     await field('open').waitFor({timeout:6000});
-    assert.equal(await field('id').innerText(),id);
+    assert.equal(await field('subject').innerText(),await button.innerText());
     assert.equal(await field('open').getAttribute('href'),fixtureOrigin+'/all?id='+id);
     assert.equal(await details.locator('textarea,input,select,[contenteditable]').count(),0);
     assert.equal(await details.getByRole('button',{name:/copy|insert|reject/i}).count(),0);
@@ -173,7 +237,7 @@ try {
   await queue.keyboard.press('Escape');
   await details.waitFor({state:'hidden'});
   assert(await trigger('FICTION-101').evaluate(el=>el===document.activeElement));
-  passed.push('Whole ID cell opens read-only window, honest pending fields, Escape restores focus');
+  passed.push('Whole title cell opens matching ticket details, honest pending fields, Escape restores focus');
   const open=queue.getByRole('link',{name:'Open ticket FICTION-202'});
   assert((await open.boundingBox()).height>=32);
   assert(await queue.locator('.page-heading time').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=15));
@@ -195,7 +259,7 @@ try {
   assert.equal(await queue.locator('#queue li').count(),0);
   await queue.locator('.tabs [data-filter="all"]').click();
   await queue.getByRole('searchbox').fill('202');
-  assert.equal(await queue.locator('#queue li strong').innerText(),'FICTION-202');
+  assert.equal(await queue.locator('#queue li strong').innerText(),'Billing question');
   const expected=['Queued','Processing','Ready for review','Completed','Rejected'];
   // Reset the fictional ticket for a later revision.
   async function seed202(state){
@@ -203,7 +267,7 @@ try {
     const ok=await worker.evaluate(async request=>(await chrome.runtime.sendNativeMessage('org.poko.queue',request)).ok,{type:'set',id:row.id,revision:row.revision,state});
     assert(ok);
   }
-  assert.deepEqual(await queue.locator('.tabs button').allTextContents(),['All tickets',...expected]);
+  assert.deepEqual(await queue.locator('#inbox .tabs button').allTextContents(),['All tickets',...expected]);
   assert.equal(await queue.locator('#queue select').count(),0);
   assert.equal(await queue.locator('#queue .status-badge').innerText(),'Queued');
   assert.equal((await queue.evaluate(()=>chrome.runtime.sendMessage({type:'set',id:'FICTION-202',state:3}))).ok,false);
@@ -217,7 +281,7 @@ try {
   await queue.waitForSelector('#queue li');
   assert.equal(await queue.locator('#queue .status-badge').nth(1).innerText(),'Completed');
   await queue.locator('.tabs [data-filter="3"]').click();
-  assert.equal(await queue.locator('#queue li strong').innerText(),'FICTION-202');
+  assert.equal(await queue.locator('#queue li strong').innerText(),'Billing question');
   passed.push('Five statuses in order, Processing reserved for claims, Completed persists and filters');
   await queue.locator('nav a[href="#overview"]').click();
   await queue.locator('#see-all').waitFor();
@@ -225,12 +289,14 @@ try {
   assert.equal(await queue.locator('#queue select').count(),0);
   assert.equal(await queue.locator('#queue .status-badge').nth(1).innerText(),'Completed');
   passed.push('Overview and Tickets have identical read-only labels, filters and search still work');
+  await trigger('FICTION-202').focus();
   const claim=cli(['claim']).ticket;
   assert.equal(claim.id,'FICTION-101');
   const oldClaim=cli(['claim']).ticket;
   assert.equal(oldClaim.id,'FICTION-FAIL');
   assert.equal(cli(['claim']).ticket,null);
   await queue.waitForFunction(()=>document.querySelector('#queue .status-badge')?.textContent==='Processing',null,{timeout:8500});
+  assert(await trigger('FICTION-202').evaluate(el=>el===document.activeElement));
   await inspect('FICTION-101');
   assert.equal(await field('state').innerText(),'Processing');
   assert(await complete.isDisabled());
@@ -238,7 +304,7 @@ try {
   await page.bringToFront();
   await page.getByRole('button',{name:'Processing',exact:true}).waitFor();
   const rating=bar.locator('.rating');
-  assert(await rating.isVisible());
+  assert.equal(await rating.isVisible(),false);
   const firstReport={issue:'The customer wants to know whether their package has arrived.',sentiment:'Concerned about delivery',draft:'¡Gracias por escribirnos! El envío aparece como entregado el viernes. ¿Recibiste el paquete #42? Si necesitas más ayuda, responde con “A + B & C”.',finding:'Fictional check completed.',confidence:'High',reason:'The order reference and delivery date match the two independent test records.'};
   cli(['ready',claim.id,claim.token,'--json'],JSON.stringify(firstReport));
   const result=cli(['show',claim.id]).result;
@@ -416,6 +482,39 @@ try {
   await queue.setViewportSize({width:1500,height:920});
   assert.deepEqual(await sentiments(),[firstReport.sentiment,'—','—']);
   await queue.screenshot({path:path.join(root,'test-output/helper-queue.png'),fullPage:true});
+  await theme('Daybook');
+  await queue.getByRole('link',{name:'Overview'}).click();
+  assert.equal(await queue.locator('main').evaluate(el=>el.offsetWidth),1380);
+  await queue.locator('#overview .tabs [data-filter="1"]').click();
+  assert.deepEqual(await queue.locator('#queue .ticket-details-trigger').allTextContents(),['Re: Missing parcel']);
+  await queue.screenshot({path:path.join(root,'test-output/daybook.png'),fullPage:true});
+  await bar.screenshot({path:path.join(root,'test-output/daybook-bar.png')});
+  await queue.locator('#queue .ticket-details-trigger').click();
+  await queue.locator('#detail-issue').filter({hasText:firstReport.issue}).waitFor();
+  await queue.screenshot({path:path.join(root,'test-output/daybook-details.png')});
+  await queue.keyboard.press('Escape');
+  await queue.locator('#processing').filter({hasText:'Processing 1 ticket'}).waitFor();
+  await queue.locator('#see-all').click();
+  await queue.getByRole('searchbox').fill('parcel');
+  assert.deepEqual(await queue.locator('#queue li strong').allTextContents(),['Re: Missing parcel','Re: Missing parcel']);
+  for(const query of ['package','CONCERNED','fiction-101']){
+    await queue.getByRole('searchbox').fill(query);
+    assert.deepEqual(await queue.locator('#queue li strong').allTextContents(),['Re: Missing parcel']);
+  }
+  assert.equal(await queue.getByRole('link',{name:/Open in Helper, ticket FICTION-101/}).getAttribute('href'),fixtureOrigin+'/all?id=FICTION-101');
+  await queue.getByRole('searchbox').fill('');
+  await queue.screenshot({path:path.join(root,'test-output/daybook-tickets.png')});
+  passed.push('Office preference, collapse control, processing count, refresh focus and Daybook search');
+  await queue.setViewportSize({width:390,height:840});
+  for(const name of ['Overview','Tickets','Feedback History','Settings']){
+    await queue.locator('nav a').filter({hasText:name}).click();
+    await queue.locator('nav a.active').filter({hasText:name}).waitFor({timeout:4000});
+    assert(await queue.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name);
+  }
+  await queue.locator('#appearance').screenshot({path:path.join(root,'test-output/daybook-appearance-mobile.png')});
+  await queue.setViewportSize({width:1500,height:920});
+  await theme('Desktop');
+  await queue.getByRole('link',{name:'Overview'}).click();
   await inspect('FICTION-101',true);
   for(const key of ['issue','sentiment','draft','confidence','reason'])assert.equal(await field(key).textContent(),firstReport[key]);
   assert.equal(await field('state').innerText(),'Ready for review');
@@ -439,7 +538,7 @@ try {
   await queue.screenshot({path:path.join(root,'test-output/helper-tickets.png'),fullPage:true});
   for (const [filter,id] of [['4','FICTION-FAIL'],['1','FICTION-101'],['3','FICTION-202']]){
     await queue.locator('.tabs [data-filter="'+filter+'"]').click();
-    assert.equal(await queue.locator('#queue li strong').innerText(),id);
+    assert.equal(await queue.locator('#queue li').getAttribute('data-id'),id);
     assert.equal(await queue.locator('#queue .status-badge').getAttribute('data-state'),filter);
     assert.deepEqual(await sentiments(),[id==='FICTION-101'?firstReport.sentiment:'—']);
   }
@@ -480,7 +579,7 @@ try {
   assert(!(await screenText()).includes(secondReport.reason));
   await page.getByRole('button',{name:'Failure ticket',exact:true}).click();
   await page.getByRole('button',{name:'Processing',exact:true}).waitFor();
-  assert((await accessible('button','Mark as Complete')).properties.some(p=>p.name==='disabled'&&p.value.value));
+  assert(!await accessible('button','Mark as Complete'));
   assert(!(await screenText()).includes('Confidence'));
   assert(!await accessible('button','Insert'));
   await page.getByRole('button',{name:'Ticket 202',exact:true}).click();
@@ -533,29 +632,35 @@ try {
   const historyOpen=history.getByRole('button',{name:'Open Ticket',exact:true});
   await historyOpen.click();
   await field('open').waitFor();
-  assert.equal(await field('id').innerText(),'FICTION-202');
+  assert.equal(await field('subject').innerText(),'Billing question');
   assert.equal(await field('feedback').locator('article>p').textContent(),comment);
   assert.equal(context.pages().length,pagesBefore);
   assert(queue.url().endsWith('#feedback'));
   await closeDetails();
   assert(await historyOpen.evaluate(el=>el===document.activeElement));
   assert.equal(cli(['claim']).ticket,null);
-  const assess=decision=>{
-    const {batch,through,feedback}=cli(['begin']);
-    assert.equal(feedback.length,1);
-    return cli(['learn','--json'],JSON.stringify({batch,through,decisions:[{reviewIds:[feedback[0].reviewId],...decision}]})).summary;
-  };
-  assert.equal(await history.locator('.outcome').innerText(),'Pending');
+  // Seed historical outcomes from the previous bridge in the disposable database.
+  const fixtureDb=new DatabaseSync(path.join(temp,'queue.sqlite'));
+  const latestComment=()=>fixtureDb.prepare("SELECT * FROM rejections WHERE feedback<>'' ORDER BY rowid DESC LIMIT 1").get();
+  assert.equal(await history.locator('.outcome').innerText(),'Saved');
+  const category=name=>history.getByRole('group').getByRole('button',{name,exact:true});
+  await category('Learned').click();
+  assert.equal(await history.locator('li').count(),0);
+  assert(await history.getByRole('status').isVisible());
   const lesson='Check the last scan before estimating a delivery date.';
-  assert.equal(assess({action:'learn',lesson,section:'Delivery'}).added,1);
-  await history.getByRole('button',{name:'Learned'}).click({timeout:6500});
+  fixtureDb.prepare("UPDATE assessments SET outcome='Learned',lesson=? WHERE review_id=?").run(lesson,latestComment().review_id);
+  await writeFile(path.join(temp,'PLAYBOOK.md'),await readFile(path.join(temp,'playbook-template.md'),'utf8')+'\n'+lesson+'\n');
+  await history.locator('button.outcome').click({timeout:6500});
   assert.equal(await history.locator('.lesson').innerText(),lesson);
+  assert.equal(await category('Learned').getAttribute('aria-pressed'),'true');
+  await category('Not recorded').click();
+  assert.equal(await history.locator('li').count(),0);
+  await category('All feedbacks').click();
+  await history.locator('button.outcome').click();
   await queue.screenshot({path:path.join(root,'test-output/feedback-learned.png')});
   await queue.getByRole('link',{name:'Settings'}).click();
-  await queue.getByRole('button',{name:'Edit rules'}).click();
-  await queue.locator('#book-editor').fill('');
-  queue.once('dialog',dialog=>dialog.accept());
-  await queue.locator('#book-save').click();
+  await queue.locator('#book-rules').getByText(lesson).waitFor({timeout:6500});
+  await cp(path.join(temp,'playbook-template.md'),path.join(temp,'PLAYBOOK.md'));
   await queue.locator('#book-empty').waitFor();
   await queue.locator('nav a[href="#tickets"]').click();
   await queue.getByRole('button',{name:'Refresh',exact:true}).click();
@@ -588,7 +693,7 @@ try {
   await queue.screenshot({path:path.join(root,'test-output/ticket-details-mobile.png')});
   await closeDetails();
   assert.equal(await queue.getByRole('searchbox').inputValue(),'202');
-  assert.equal(await queue.locator('.tabs .selected').innerText(),'Rejected');
+  assert.equal(await queue.locator('#inbox .tabs .selected').innerText(),'Rejected');
   await queue.getByRole('searchbox').fill('');
   await queue.locator('.tabs [data-filter="all"]').click();
   passed.push('Tickets dialog, matching previous draft and feedback, mobile fit, filters and search preserved');
@@ -623,9 +728,9 @@ try {
   await expectText('Feedback saved locally');
   assert.equal(cli(['show',oldClaim.id]).result.state,5);
   assert.equal(cli(['show',oldClaim.id]).result.finding,'Older review');
-  const findingComment=cli(['begin']).feedback[0];
+  const findingComment=latestComment();
   assert.equal(findingComment.feedback,correction);
-  assert.equal(findingComment.draft,null);
+  assert.equal(findingComment.ticket_id,oldClaim.id);
   assert.equal(await page.evaluate(()=>window.sendCount),0);
   passed.push('No-draft reviews show the action and reason, disable Insert and save feedback only on confirmation');
   const saved202=cli(['show','FICTION-202']).result;
@@ -680,7 +785,7 @@ try {
   await deleteFeedback.click();
   await field('feedback').getByText('No feedback yet.').waitFor();
   assert.equal(await field('state').innerText(),'Rejected');
-  assert.equal(cli(['begin']).feedback.length,0);
+  assert.notEqual(latestComment().feedback,correction);
   await closeDetails();
   await queue.locator('nav a[href="#feedback"]').click();
   await queue.getByText(comment,{exact:false}).waitFor();
@@ -736,10 +841,13 @@ try {
   await page.getByRole('button',{name:'Rejected',exact:true}).waitFor();
   await queue.bringToFront();
   await queue.getByRole('link',{name:'Settings',exact:true}).click();
-  await queue.locator('#book-awaiting').getByText(/check one comment/).waitFor({timeout:6500});
+  await queue.getByText('Manual updates',{exact:true}).waitFor();
   const replacement='Reply in the language the customer used unless they request another language.';
   const beforeDecision=await readFile(path.join(temp,'PLAYBOOK.md'),'utf8');
-  assert.equal(assess({action:'suggest',section:'Language',lesson:replacement,replace:['Always write in English.']}).needsApproval,1);
+  fixtureDb.prepare("INSERT INTO rule_suggestions VALUES('legacy',?,1)").run(replacement);
+  fixtureDb.prepare("INSERT INTO suggestion_details VALUES('legacy','Language',?)").run(JSON.stringify(['Always write in English.']));
+  fixtureDb.prepare("UPDATE assessments SET outcome='Needs approval',suggestion='legacy' WHERE review_id=?").run(latestComment().review_id);
+  fixtureDb.close();
   await queue.setViewportSize({width:320,height:850});
   const card=queue.locator('#book-proposals article').filter({hasText:'Possible conflict'});
   await card.getByText('Always write in English.',{exact:true}).waitFor({timeout:6500});
@@ -781,10 +889,9 @@ try {
   await page.getByRole('button',{name:'Failure ticket',exact:true}).click();
   await page.getByRole('button',{name:'Add to queue',exact:true}).click();
   await page.getByRole('button',{name:'Queued ✓',exact:true}).waitFor();
-  await expectText('Mark as Complete');
-  await markComplete('FICTION-FAIL');
-  assert.equal(cli(['claim']).ticket,null);
-  passed.push('Floating bar completes queued and ready tickets with or without a draft, preserving the unsent composer and syncing HQ');
+  assert(!await accessible('button','Mark as Complete'));
+  assert.equal(await rating.isVisible(),false);
+  passed.push('Floating bar offers completion only for ready reviews and preserves the unsent composer');
   await writeFile(path.join(root,'test-output/helper-results.json'),JSON.stringify(passed,null,2));
   console.log(passed.length,passed);
 } finally {await context?.close();await rm(temp,{recursive:true,force:true});}
