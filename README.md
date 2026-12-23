@@ -126,7 +126,7 @@ Treat the Playbook, database and backups as sensitive. Check staged files and ZI
 
 ### Troubleshooting
 
-If the queue is unavailable, check `node --version`, rerun setup and compare the printed path and ID with the extension in Chrome. A conflicting registration must be removed from the previous installation. If workplace policy blocks Developer mode or native messaging, contact your administrator.
+If the queue is unavailable, check `node --version`, rerun setup and compare the printed path and ID with the extension in Chrome. If you already moved or renamed the project, run `npm run remove-bridge` in the new folder before setup. It can remove a verified Poko registration when the old bridge is missing. If the previous installation still exists, run removal there. If workplace policy blocks Developer mode or native messaging, contact your administrator.
 
 If **Insert** cannot verify the editor, check that a customer reply is open on the matching ticket. Helper's Tiptap editor can lack a ticket ID, so the extension checks the URL, local review, reply controls and editor identity again before insertion. A reused editor or changed Helper markup may prevent insertion. Preserve existing work and select the draft to copy it manually if needed.
 

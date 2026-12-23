@@ -31,6 +31,17 @@ export function register(folder,ext,host){
   return id;
 }
 
+// A move changes Chrome's extension ID. Verify the old path against the
+// manifest without executing the launcher or relying on the old folder.
+function staleRegistration(existing,launcher,script){
+  const command=script.slice(launcherSignature.length);
+  const match=/^exec '\/(?:[^']|'\\'')*' '(\/(?:[^']|'\\'')*)\/bridge\/native\.mjs' "\$@"\n$/.exec(command);
+  if(!match)return false;
+  const previous=match[1].replaceAll("'\\''","'");
+  return existing===registration(join(previous,'helper-queue'),launcher).data
+    && !lstatSync(join(previous,'bridge/native.mjs'),{throwIfNoEntry:false});
+}
+
 function setup(args){
   if(process.platform!=='darwin'||Number(process.versions.node.split('.')[0])<24)
     throw Error('Poko HQ requires macOS and Node.js 24 or later.');
@@ -47,14 +58,19 @@ function setup(args){
   const {id,data}=registration(ext,launcher);
   const legacy=registration(ext,join(root,'host.mjs')).data;
   const existing=existsSync(file)?readFileSync(file,'utf8'):null;
-  if(existing!==null&&existing!==data&&existing!==legacy)
-    throw Error('A different bridge is already registered. Run npm run remove-bridge from the previous installation first.');
-  if(existsSync(launcher)&&(!lstatSync(launcher).isFile()||!readFileSync(launcher,'utf8').startsWith(launcherSignature)))
+  const launcherStat=lstatSync(launcher,{throwIfNoEntry:false});
+  const script=launcherStat?.isFile()?readFileSync(launcher,'utf8'):null;
+  if(launcherStat&&!script?.startsWith(launcherSignature))
     throw Error('Unrecognized host launcher. No files changed.');
+  if(existing!==null&&existing!==data&&existing!==legacy){
+    if(!script||!staleRegistration(existing,launcher,script))
+      throw Error('A different bridge is already registered. Run npm run remove-bridge from the previous installation first.');
+    if(!remove)throw Error('The previous bridge is missing. Run npm run remove-bridge here, then repeat setup.');
+  }
   if(remove){
     if(existing!==null){
       unlinkSync(file);
-      if(existing===data&&existsSync(launcher))unlinkSync(launcher);
+      if(existing!==legacy&&script)unlinkSync(launcher);
     }
     console.log('Chrome bridge unregistered. Your queue and feedback were preserved.');
     return;

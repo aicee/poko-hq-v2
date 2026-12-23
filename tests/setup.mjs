@@ -41,6 +41,22 @@ try{
   assert.deepEqual(native({type:'profile'}),{ok:true,name:'River'});
   assert(native({type:'add',id:'FICTION-101'}).ok);
   assert.equal(native({type:'list'}).rows[0].id,'FICTION-101');
+  const moved=root+' moved';
+  cpSync(root,moved,{recursive:true});
+  const fromMoved=(...args)=>execFileSync(process.execPath,['bridge/register.mjs',...args],
+    {cwd:moved,env,stdio:'pipe'});
+  assert.throws(()=>fromMoved('--remove'),/different bridge/);
+  renameSync(root,root+'.aside');
+  assert.throws(()=>fromMoved(),/remove-bridge here/);
+  const original=readFileSync(file,'utf8');
+  writeFileSync(file,original.replace(manifest.allowed_origins[0],'chrome-extension://'+'a'.repeat(32)+'/'));
+  assert.throws(()=>fromMoved('--remove'),/different bridge/);
+  writeFileSync(file,original);
+  fromMoved('--remove');
+  assert(!existsSync(file)&&!existsSync(manifest.path));
+  renameSync(root+'.aside',root);
+  run();
+  assert.equal(native({type:'list'}).rows[0].id,'FICTION-101');
   const project=join(root,'PLAYBOOK.md');
   const legacy=join(support,'Poko HQ v2/PLAYBOOK.md');
   const base=readFileSync(join(root,template),'utf8');
