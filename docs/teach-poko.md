@@ -144,13 +144,15 @@ Poko moves the purchase-channel check to the beginning, asks how to handle the A
 
 ### Step 6 — Practice on a different example
 
+For a new procedure or a change to decisions, scope or outcomes, Poko shows an ordinary case and an exception. Once the decisions are clear, Poko combines the explanation, examples and approval request in one message. For wording or navigation edits that leave behavior unchanged, Poko checks the affected step privately and asks you to approve the edit.
+
 | Mode | What Poko does |
 |---|---|
 | Explain | Walks through a hypothetical scenario and explains each decision. |
 | Simulate (default) | Applies the workflow to fictional data or a different recording. |
-| Supervised | Performs an explicitly authorized investigation while you observe, within existing permissions. |
+| Supervised | Checks agreed practice material with your explicit permission while you observe. Live tickets stay out of teaching. |
 
-Try one ordinary case and one exception. For the refund example, give Poko a clear match and then two plausible matches. Check whether it can explain its choice or recognize when it lacks enough evidence to proceed.
+For the refund example, give Poko a clear match and then two plausible matches. Check whether it can explain its choice or recognize when it lacks enough evidence to proceed.
 
 If Poko gets a decision wrong, correct the procedure and repeat the relevant example before saving.
 
