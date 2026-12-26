@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {createHmac,randomBytes} from 'node:crypto';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {subscription} from '../bridge/setup-queue.mjs';
 const dir=mkdtempSync(join(tmpdir(),'poko-events-'));
 process.env.POKO_TEST_DIR=dir;
 try{
@@ -31,7 +32,9 @@ try{
   assert.equal((await call(subscribe,{...params,delivery:{...delivery,url:'https://127.0.0.1/'}})).error.code,-32602);
   assert.equal((await call(subscribe,params,async()=>({status:200,text:'{}'}))).error.code,-32015);
   assert.equal((await emitReady(mock)).ok,false);
+  assert.equal(subscription(dir),'Missing');
   const sub=(await call(subscribe)).result;
+  assert.equal(subscription(dir),'Active');
   assert.ok(sub.id);
   assert.equal((await call(subscribe)).result.id,sub.id);
   assert.equal((await emitReady(mock)).ok,true);
@@ -39,5 +42,11 @@ try{
   assert.equal(received[0],received[1]);
   for(let i=0;i<2;i++)assert.deepEqual(await call('events/unsubscribe'),{result:{}});
   assert.equal((await emitReady(mock)).ok,false);
+  assert.equal(subscription(dir),'Missing');
+  const file=join(dir,'queue-event.local.json');
+  writeFileSync(file,JSON.stringify({...delivery,id:sub.id,expires:1}));
+  assert.equal(subscription(dir),'Expired');
+  writeFileSync(file,'{');
+  assert.equal(subscription(dir),'Unreadable');
   console.log('Queue event discovery, verification, refresh, signed retry and unsubscribe passed');
 }finally{rmSync(dir,{recursive:true,force:true});}
