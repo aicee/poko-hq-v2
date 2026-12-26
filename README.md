@@ -203,6 +203,19 @@ If the queue is unavailable, check `node --version`, rerun setup and compare the
 </details>
 
 <details>
+<summary><strong>Process Queue says “Connect your Dot to queue.ready in the Poko HQ plugin first.”</strong></summary>
+
+Your Dot has no active `queue.ready` subscription. Subscriptions expire within 24 hours of the last renewal, even if the bridge and tunnel are still running. Running `npm run setup` again won’t renew the subscription.
+
+If this is your first connection, follow the [Process Queue setup instructions](#optional-process-queue-button). If the button worked before, reconnect your Dot:
+
+1. Run `npm run setup:queue` in the project folder. Press Return at the first prompt to keep your existing credentials.
+2. If the subscription shows **Expired** or **Missing**, make sure the private tunnel is running. Follow the prompts and send the generated message to your Dot. It asks your Dot to subscribe again, renew automatically if supported, and acknowledge the first event without processing tickets.
+3. Once the subscription is **Active**, click **Process Queue** once. Check for the acknowledgment in your Dot before resuming normal processing. Keep the tunnel running for renewals.
+
+</details>
+
+<details>
 <summary><strong>Insert cannot verify the editor</strong></summary>
 
 If **Insert** cannot verify the editor, check that a customer reply is open on the matching ticket. Helper's Tiptap editor can lack a ticket ID, so the extension checks the URL, local review, reply controls and editor identity again before insertion. A reused editor or changed Helper markup may prevent insertion. Preserve existing work and select the draft to copy it manually if needed.
