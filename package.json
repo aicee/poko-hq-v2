@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup:queue": "node bridge/setup-queue.mjs",
     "setup": "node bridge/register.mjs",
     "remove-bridge": "node bridge/register.mjs --remove",
     "fixture": "node tests/fixture.mjs",

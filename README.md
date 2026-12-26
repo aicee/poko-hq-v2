@@ -112,6 +112,10 @@ Use `node bridge/poko.mjs show ID` to verify the saved review or `node bridge/po
 
 ## Optional Process Queue button
 
+On a Mac with Poko HQ and a tunnel already installed, run `npm run setup:queue` from the project folder. For an older installation, copy just [setup-queue.mjs](bridge/setup-queue.mjs) to Downloads and run `node ~/Downloads/setup-queue.mjs`. The assistant checks the local subscription, offers to start an existing Poko login service, and waits for your Dot to subscribe. Choose **y** at the first prompt to enter a tunnel ID and replace the runtime API key. Enter the key only at the hidden macOS Keychain password prompt. This enables the Poko login service and restarts it with the new settings. Press Return to keep the existing credentials. Setup never sends a queue event. If the tunnel is already running, readiness can still be unknown when the client has no saved health URL.
+
+For simultaneous use, give each Mac a distinct private tunnel and plugin. When moving a tunnel, unsubscribe the previous Dot and stop the old client first. After the first acknowledgment, explicitly configure the Dot to follow this Mac’s AGENTS.md on future events. Verify it can access the correct Mac and Helper before enabling reviews.
+
 **Process Queue** is available when at least one ticket is queued.
 
 The toolbar menu opens without creating a tab. **Open HQ** reuses an HQ tab in this window. **Process Queue** sends a signed `queue.ready` event with an empty data object to one subscribed Dot. Delivery confirms receipt only. The event server exposes no ticket tools. The Dot needs separate access to this Mac and Helper to process tickets.
